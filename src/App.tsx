@@ -1,0 +1,467 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AboutSection } from './components/AboutSection';
+import { ConnectSection } from './components/ConnectSection';
+import { EventsSection } from './components/EventsSection';
+import { Footer } from './components/Footer';
+import { GameLabOverlay } from './components/GameLabOverlay';
+import { HeroSection } from './components/HeroSection';
+import { Navbar } from './components/Navbar';
+import { RegistrationModal } from './components/RegistrationModal';
+import { TeamSection } from './components/TeamSection';
+import { ThemeBackdrop } from './components/ThemeBackdrop';
+
+export default function App() {
+  const [isLight, setIsLight] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('diyTheme') === 'light';
+    } catch {
+      return false;
+    }
+  });
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [regModalOpen, setRegModalOpen] = useState(false);
+  const [toastVisible, setToastVisible] = useState(false);
+  const [gameOpen, setGameOpen] = useState(false);
+  const [gameScrollTarget, setGameScrollTarget] = useState<'play' | 'badges'>('play');
+  const [gameModalBlocked, setGameModalBlocked] = useState(false);
+
+  const progressRef = useRef<HTMLDivElement | null>(null);
+  const glowRef = useRef<HTMLDivElement | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Apply base body classes and light/dark theme attributes
+  useEffect(() => {
+    const classes = [
+      'min-h-screen',
+      'selection:bg-accentCyan',
+      'selection:text-black',
+      'antialiased',
+      'overflow-x-hidden',
+      'diy-app-mode',
+      'diy-home-view',
+      'diy-vintage',
+    ];
+    document.body.classList.add(...classes);
+    return () => {
+      document.body.classList.remove(...classes);
+    };
+  }, []);
+
+  useEffect(() => {
+    document.body.classList.toggle('diy-light', isLight);
+    document.documentElement.style.colorScheme = isLight ? 'light' : 'dark';
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute('content', isLight ? '#FBF5E8' : '#0A0D14');
+    }
+  }, [isLight]);
+
+  useEffect(() => {
+    document.body.classList.toggle('diy-game-open', gameOpen);
+    if (menuOpen || gameOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+  }, [menuOpen, gameOpen]);
+
+  const toggleTheme = useCallback(() => {
+    setIsLight((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('diyTheme', next ? 'light' : 'dark');
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
+
+  const navigateView = useCallback((id: string) => {
+    setMenuOpen(false);
+    if (id === 'play' || id === 'badges') {
+      setGameScrollTarget(id);
+      setGameOpen(true);
+      return;
+    }
+    const target = document.getElementById(id);
+    if (target) {
+      const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+      requestAnimationFrame(() => {
+        target.scrollIntoView({ behavior, block: 'start' });
+      });
+    }
+  }, []);
+
+  const showRegistrationToast = useCallback(() => {
+    setToastVisible(true);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => {
+      setToastVisible(false);
+    }, 4000);
+  }, []);
+
+  // Scroll progress bar, cursor glow, 3D card depth, slide-ins, ripples, sparks
+  useEffect(() => {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
+
+    const updateProgress = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = max > 0 ? window.scrollY / max : 0;
+      if (progressRef.current) {
+        progressRef.current.style.transform = `scaleX(${ratio})`;
+      }
+      if (!reduceMotion) {
+        document.documentElement.style.setProperty('--journey-progress', clamp(ratio, 0, 1).toFixed(4));
+      }
+    };
+
+    window.addEventListener('scroll', updateProgress, { passive: true });
+    window.addEventListener('resize', updateProgress, { passive: true });
+    updateProgress();
+
+    // Intersection observers for .adi23-slide (#events, #connect) & .adi1-slide (#team)
+    const slideCards = Array.from(document.querySelectorAll('.adi23-slide, .adi1-slide'));
+    let observer: IntersectionObserver | null = null;
+    if (reduceMotion || !('IntersectionObserver' in window)) {
+      slideCards.forEach((c) => {
+        if (c.classList.contains('adi23-slide')) c.classList.add('adi23-visible');
+        if (c.classList.contains('adi1-slide')) c.classList.add('adi1-visible');
+      });
+    } else {
+      observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            const card = entry.target;
+            const cls = card.classList.contains('adi1-slide') ? 'adi1-visible' : 'adi23-visible';
+            if (entry.isIntersecting) card.classList.add(cls);
+            else card.classList.remove(cls);
+          });
+        },
+        { threshold: 0.22, rootMargin: '-8% 0px -8% 0px' },
+      );
+      slideCards.forEach((c) => observer?.observe(c));
+    }
+
+    // Section pop observer
+    const popSections = Array.from(document.querySelectorAll('#about, #team, #events, #connect'));
+    let popObs: IntersectionObserver | null = null;
+    if (!reduceMotion && 'IntersectionObserver' in window) {
+      popObs = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((e) => {
+            if (e.isIntersecting) {
+              e.target.classList.add('playful-pop');
+              setTimeout(() => e.target.classList.remove('playful-pop'), 800);
+            }
+          });
+        },
+        { threshold: 0.3 },
+      );
+      popSections.forEach((s) => popObs?.observe(s));
+    }
+
+    // Depth cards scroll + pointer tilt
+    const depthCards = Array.from(document.querySelectorAll<HTMLElement>('.depth-card'));
+    let rafDepth = 0;
+    let rafGlow = 0;
+    let pointerX = 0;
+    let pointerY = 0;
+    let smoothPointerX = 0;
+    let smoothPointerY = 0;
+    let gx = window.innerWidth / 2;
+    let gy = window.innerHeight / 2;
+    let sx = gx;
+    let sy = gy;
+
+    const updateDepth = () => {
+      rafDepth = 0;
+      if (reduceMotion) return;
+      const vh = window.innerHeight;
+      depthCards.forEach((card) => {
+        const r = card.getBoundingClientRect();
+        const center = r.top + r.height / 2;
+        const normalized = clamp((center - vh / 2) / (vh * 0.85), -1, 1);
+        const z = (1 - Math.abs(normalized)) * 20;
+        const rotateX = normalized * -2.2 + smoothPointerY * -1.8;
+        const rotateY = Math.sin(normalized * Math.PI) * 1.5 + smoothPointerX * 2.8;
+        const scale = 1 + (1 - Math.abs(normalized)) * 0.012;
+        const lift = normalized * -4 + smoothPointerY * -1.5;
+        const drift = smoothPointerX * 1.5;
+        card.style.transform = `translate3d(${drift}px, ${lift}px, ${z}px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(${scale})`;
+        card.style.boxShadow = `0 ${16 + z * 0.35}px ${35 + z}px rgba(0,0,0,${0.28 + z / 180})`;
+      });
+    };
+
+    const onScrollDepth = () => {
+      if (!rafDepth) rafDepth = requestAnimationFrame(updateDepth);
+    };
+    if (!reduceMotion) {
+      window.addEventListener('scroll', onScrollDepth, { passive: true });
+      window.addEventListener('resize', updateDepth, { passive: true });
+      updateDepth();
+    }
+
+    const smoothLoop = () => {
+      if (reduceMotion) return;
+      smoothPointerX += (pointerX - smoothPointerX) * 0.075;
+      smoothPointerY += (pointerY - smoothPointerY) * 0.075;
+      if (
+        Math.abs(smoothPointerX) > 0.001 ||
+        Math.abs(smoothPointerY) > 0.001 ||
+        pointerX !== 0 ||
+        pointerY !== 0
+      ) {
+        updateDepth();
+      }
+      sx += (gx - sx) * 0.12;
+      sy += (gy - sy) * 0.12;
+      if (glowRef.current) {
+        glowRef.current.style.left = `${sx}px`;
+        glowRef.current.style.top = `${sy}px`;
+      }
+      rafGlow = requestAnimationFrame(smoothLoop);
+    };
+    if (!reduceMotion) {
+      rafGlow = requestAnimationFrame(smoothLoop);
+    }
+
+    const onWindowPointerMove = (e: PointerEvent) => {
+      if (reduceMotion) return;
+      gx = e.clientX;
+      gy = e.clientY;
+      if (glowRef.current) glowRef.current.style.opacity = '.75';
+    };
+    window.addEventListener('pointermove', onWindowPointerMove, { passive: true });
+
+    const cardListeners: Array<{ card: HTMLElement; move: (e: PointerEvent) => void; leave: () => void }> = [];
+    if (!reduceMotion) {
+      depthCards.forEach((card) => {
+        const move = (e: PointerEvent) => {
+          if (window.innerWidth <= 768) return;
+          const r = card.getBoundingClientRect();
+          const x = (e.clientX - r.left) / r.width - 0.5;
+          const y = (e.clientY - r.top) / r.height - 0.5;
+          pointerX = x;
+          pointerY = y;
+          card.style.setProperty('--tilt-x', `${(-y * 5).toFixed(2)}deg`);
+          card.style.setProperty('--tilt-y', `${(x * 7).toFixed(2)}deg`);
+          card.style.setProperty('--lift', '-5px');
+          card.style.setProperty('--mx', `${x * 100 + 50}%`);
+          card.style.setProperty('--my', `${y * 100 + 50}%`);
+          card.classList.add('playful-hover');
+        };
+        const leave = () => {
+          pointerX = 0;
+          pointerY = 0;
+          card.classList.remove('playful-hover');
+          card.style.removeProperty('--tilt-x');
+          card.style.removeProperty('--tilt-y');
+          card.style.removeProperty('--lift');
+        };
+        card.addEventListener('pointermove', move, { passive: true });
+        card.addEventListener('pointerleave', leave);
+        cardListeners.push({ card, move, leave });
+      });
+    }
+
+    // Sparks on pointerdown
+    const onPointerDownSparks = (e: PointerEvent) => {
+      if (reduceMotion) return;
+      for (let i = 0; i < 4; i++) {
+        const s = document.createElement('i');
+        s.className = 'diy-spark';
+        s.style.left = `${e.clientX}px`;
+        s.style.top = `${e.clientY}px`;
+        s.style.setProperty('--dx', `${Math.cos((i * Math.PI) / 2) * 22}px`);
+        s.style.setProperty('--dy', `${Math.sin((i * Math.PI) / 2) * 22}px`);
+        document.body.appendChild(s);
+        setTimeout(() => s.remove(), 850);
+      }
+    };
+    window.addEventListener('pointerdown', onPointerDownSparks, { passive: true });
+
+    // Button ripple on click
+    const onDocClickRipple = (e: MouseEvent) => {
+      if (reduceMotion) return;
+      const target = (e.target as HTMLElement | null)?.closest('button, a[href^="#"]') as HTMLElement | null;
+      if (!target) return;
+      if (getComputedStyle(target).position === 'static') {
+        target.style.position = 'relative';
+      }
+      target.style.overflow = 'hidden';
+      const r = target.getBoundingClientRect();
+      const q = document.createElement('span');
+      q.className = 'diy-ripple';
+      q.style.left = `${e.clientX - r.left}px`;
+      q.style.top = `${e.clientY - r.top}px`;
+      target.appendChild(q);
+      setTimeout(() => q.remove(), 700);
+    };
+    document.addEventListener('click', onDocClickRipple);
+
+    return () => {
+      window.removeEventListener('scroll', updateProgress);
+      window.removeEventListener('resize', updateProgress);
+      window.removeEventListener('scroll', onScrollDepth);
+      window.removeEventListener('resize', updateDepth);
+      window.removeEventListener('pointermove', onWindowPointerMove);
+      window.removeEventListener('pointerdown', onPointerDownSparks);
+      document.removeEventListener('click', onDocClickRipple);
+      cancelAnimationFrame(rafDepth);
+      cancelAnimationFrame(rafGlow);
+      observer?.disconnect();
+      popObs?.disconnect();
+      cardListeners.forEach(({ card, move, leave }) => {
+        card.removeEventListener('pointermove', move);
+        card.removeEventListener('pointerleave', leave);
+      });
+    };
+  }, []);
+
+  // Swipe edge gesture & M / Escape keyboard shortcuts
+  useEffect(() => {
+    const drawer = document.getElementById('diySettingsDrawer');
+    const zone = () => Math.min(90, Math.max(56, window.innerWidth * 0.15));
+    const blocked = () => gameOpen || regModalOpen || gameModalBlocked;
+
+    let sx = 0;
+    let sy = 0;
+    let mode: 'open' | 'close' | null = null;
+
+    const begin = (x: number, y: number, target: EventTarget | null) => {
+      if (menuOpen) {
+        mode = drawer && target instanceof Node && drawer.contains(target) ? 'close' : null;
+      } else {
+        mode = !blocked() && x >= window.innerWidth - zone() ? 'open' : null;
+      }
+      sx = x;
+      sy = y;
+    };
+
+    const track = (x: number, y: number) => {
+      if (!mode) return;
+      const dx = x - sx;
+      const dy = y - sy;
+      if (Math.abs(dy) > 24 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+        mode = null;
+        return;
+      }
+      if (mode === 'open' && dx < -56) {
+        mode = null;
+        try {
+          window.getSelection()?.removeAllRanges();
+        } catch {
+          // ignore
+        }
+        setMenuOpen(true);
+      } else if (mode === 'close' && dx > 64) {
+        mode = null;
+        setMenuOpen(false);
+      }
+    };
+
+    const onTouchStart = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (t) begin(t.clientX, t.clientY, e.target);
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (t) track(t.clientX, t.clientY);
+    };
+    const onMouseDown = (e: MouseEvent) => {
+      if (e.button === 0) begin(e.clientX, e.clientY, e.target);
+    };
+    const onMouseMove = (e: MouseEvent) => {
+      if (mode) track(e.clientX, e.clientY);
+    };
+    const clearMode = () => {
+      mode = null;
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (gameOpen) setGameOpen(false);
+        else if (regModalOpen) setRegModalOpen(false);
+        else setMenuOpen(false);
+        return;
+      }
+      if ((e.key === 'm' || e.key === 'M') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const t = e.target as HTMLElement | null;
+        if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+        if (blocked()) return;
+        setMenuOpen((prev) => !prev);
+      }
+    };
+
+    document.addEventListener('touchstart', onTouchStart, { passive: true });
+    document.addEventListener('touchmove', onTouchMove, { passive: true });
+    document.addEventListener('touchend', clearMode, { passive: true });
+    document.addEventListener('touchcancel', clearMode, { passive: true });
+    document.addEventListener('mousedown', onMouseDown);
+    document.addEventListener('mousemove', onMouseMove);
+    document.addEventListener('mouseup', clearMode);
+    document.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      document.removeEventListener('touchstart', onTouchStart);
+      document.removeEventListener('touchmove', onTouchMove);
+      document.removeEventListener('touchend', clearMode);
+      document.removeEventListener('touchcancel', clearMode);
+      document.removeEventListener('mousedown', onMouseDown);
+      document.removeEventListener('mousemove', onMouseMove);
+      document.removeEventListener('mouseup', clearMode);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [gameModalBlocked, gameOpen, menuOpen, regModalOpen]);
+
+  return (
+    <>
+      <div id="diyProgress" ref={progressRef} />
+      <div className="diy-cursor-glow" ref={glowRef} />
+
+      <ThemeBackdrop />
+
+      <Navbar
+        isLight={isLight}
+        onToggleTheme={toggleTheme}
+        menuOpen={menuOpen}
+        onOpenMenu={() => setMenuOpen(true)}
+        onCloseMenu={() => setMenuOpen(false)}
+        onOpenModal={() => setRegModalOpen(true)}
+        onNavigateView={navigateView}
+      />
+
+      <main className="depth-scene">
+        <HeroSection
+          onOpenModal={() => setRegModalOpen(true)}
+          onNavigateView={navigateView}
+        />
+        <EventsSection />
+        <AboutSection />
+        <TeamSection />
+        <ConnectSection onOpenModal={() => setRegModalOpen(true)} />
+      </main>
+
+      <Footer
+        onOpenModal={() => setRegModalOpen(true)}
+        onNavigateView={navigateView}
+      />
+
+      <RegistrationModal
+        open={regModalOpen}
+        toastVisible={toastVisible}
+        onClose={() => setRegModalOpen(false)}
+        onSuccess={showRegistrationToast}
+      />
+
+      <GameLabOverlay
+        open={gameOpen}
+        scrollTarget={gameScrollTarget}
+        onClose={() => setGameOpen(false)}
+        onModalStateChange={setGameModalBlocked}
+      />
+    </>
+  );
+}

@@ -1,0 +1,6 @@
+{
+  "name": "DIY Club GHRCEM Pune",
+  "description": "Official website of DIY (Do It Yourself) Club at G H Raisoni College of Engineering & Management (GHRCEM), Pune, India. Combining engineering, creative arts, and eco-sustainability.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
