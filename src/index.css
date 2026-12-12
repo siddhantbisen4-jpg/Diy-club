@@ -663,3 +663,6 @@ body.diy-light .bcg-result{background:#FFF9EA;border-color:#EBD9A8}
 body.diy-light .bcg-tag{color:#B45309}
 body.diy-light .bcg-chip{background:#FFFFFF;border-color:#E8DFC9;color:#4B3A1A}
 body.diy-light .bcg-again{border-color:#F59E0B;color:#B45309}body.diy-light .bcg-again:hover{background:#FFF3D6}
+.domain-logo-img{transition:filter .25s ease}
+body.diy-light .domain-logo-img{filter:invert(1) hue-rotate(180deg) brightness(1.06) contrast(1.05)}
+@media(prefers-reduced-motion:reduce){.domain-logo-img{transition:none}}
