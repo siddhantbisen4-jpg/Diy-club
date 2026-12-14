@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, ChevronDown, Rocket } from 'lucide-react';
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, ChevronDown, Rocket } from "lucide-react";
 
 interface HeroSectionProps {
   onOpenModal: () => void;
@@ -17,10 +17,12 @@ export function HeroSection({ onOpenModal, onNavigateView }: HeroSectionProps) {
     const canvas = cosmicCanvasRef.current;
     const hero = heroRef.current;
     if (!canvas || !hero) return;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
     let width = 0;
     let height = 0;
     let dpr = 1;
@@ -51,7 +53,7 @@ export function HeroSection({ onOpenModal, onNavigateView }: HeroSectionProps) {
       y: number;
       z: number;
       size: number;
-      kind: 'square' | 'dot';
+      kind: "square" | "dot";
       phase: number;
     }
 
@@ -63,18 +65,18 @@ export function HeroSection({ onOpenModal, onNavigateView }: HeroSectionProps) {
 
     const buildTitle = () => {
       title.length = 0;
-      const off = document.createElement('canvas');
-      const oc = off.getContext('2d');
+      const off = document.createElement("canvas");
+      const oc = off.getContext("2d");
       if (!oc) return;
       const size = Math.min(112, Math.max(54, width * 0.105));
       off.width = Math.floor(width);
       off.height = Math.floor(Math.min(260, height * 0.58));
       oc.clearRect(0, 0, off.width, off.height);
-      oc.fillStyle = '#fff';
-      oc.textAlign = 'center';
-      oc.textBaseline = 'middle';
+      oc.fillStyle = "#fff";
+      oc.textAlign = "center";
+      oc.textBaseline = "middle";
       oc.font = `900 ${size}px "Space Grotesk", Arial, sans-serif`;
-      oc.fillText('DIY CLUB', off.width / 2, off.height / 2);
+      oc.fillText("DIY CLUB", off.width / 2, off.height / 2);
       const data = oc.getImageData(0, 0, off.width, off.height).data;
       const step = width < 600 ? 4 : 3;
       const max = Math.min(1050, Math.floor(width * 1.35));
@@ -115,7 +117,10 @@ export function HeroSection({ onOpenModal, onNavigateView }: HeroSectionProps) {
     const makeStars = () => {
       stars.length = 0;
       formation.length = 0;
-      const count = Math.min(520, Math.max(260, Math.floor((width * height) / 2600)));
+      const count = Math.min(
+        520,
+        Math.max(260, Math.floor((width * height) / 2600)),
+      );
       for (let i = 0; i < count; i++) {
         stars.push({
           x: rand(-1.15, 1.15),
@@ -132,7 +137,7 @@ export function HeroSection({ onOpenModal, onNavigateView }: HeroSectionProps) {
           y: rand(-0.75, 0.75),
           z: rand(0.08, 1),
           size: rand(1, 3),
-          kind: Math.random() > 0.55 ? 'square' : 'dot',
+          kind: Math.random() > 0.55 ? "square" : "dot",
           phase: rand(0, TAU),
         });
       }
@@ -164,7 +169,7 @@ export function HeroSection({ onOpenModal, onNavigateView }: HeroSectionProps) {
       const size = Math.min(4.5, s.s * (0.45 + perspective * 0.42));
       const tw = 0.58 + 0.42 * Math.sin(s.tw + t * 0.0025);
       ctx.globalAlpha = Math.max(0, tw * (0.2 + Math.min(1, perspective / 3)));
-      ctx.fillStyle = '#dff8ff';
+      ctx.fillStyle = "#dff8ff";
       ctx.beginPath();
       ctx.arc(x, y, size, 0, TAU);
       ctx.fill();
@@ -173,7 +178,7 @@ export function HeroSection({ onOpenModal, onNavigateView }: HeroSectionProps) {
         ctx.beginPath();
         ctx.moveTo(x, y);
         ctx.lineTo(x - s.x * 18, y - s.y * 18);
-        ctx.strokeStyle = '#dff8ff';
+        ctx.strokeStyle = "#dff8ff";
         ctx.lineWidth = 0.7;
         ctx.stroke();
       }
@@ -196,7 +201,9 @@ export function HeroSection({ onOpenModal, onNavigateView }: HeroSectionProps) {
       for (let i = 0; i < formation.length; i++) {
         const f = formation[i];
         const a = (i / formation.length) * TAU + t * 0.00055 + f.phase * 0.08;
-        const rr = Math.min(width, height) * (0.17 + 0.16 * Math.sin(i * 2.3 + t * 0.001));
+        const rr =
+          Math.min(width, height) *
+          (0.17 + 0.16 * Math.sin(i * 2.3 + t * 0.001));
         const targetX = width / 2 + Math.cos(a) * rr;
         const targetY = height / 2 + Math.sin(a) * rr * 0.42;
         const q = ease(Math.max(0, Math.min(1, (elapsed - 650) / 1850)));
@@ -205,8 +212,8 @@ export function HeroSection({ onOpenModal, onNavigateView }: HeroSectionProps) {
         const x = startX + (targetX - startX) * q;
         const y = startY + (targetY - startY) * q;
         ctx.globalAlpha = 0.2 + 0.55 * q;
-        ctx.fillStyle = i % 3 ? '#dff8ff' : '#ffd166';
-        if (f.kind === 'square') {
+        ctx.fillStyle = i % 3 ? "#dff8ff" : "#ffd166";
+        if (f.kind === "square") {
           ctx.fillRect(x, y, f.size * 2, f.size * 2);
         } else {
           ctx.beginPath();
@@ -222,7 +229,7 @@ export function HeroSection({ onOpenModal, onNavigateView }: HeroSectionProps) {
         const y = q.y + (q.ty - q.y) * e;
         const shimmer = 0.62 + 0.38 * Math.sin(t * 0.004 + q.phase);
         ctx.globalAlpha = local * (0.72 + 0.28 * shimmer);
-        ctx.fillStyle = q.phase % 2 > 0.8 ? '#ffd166' : '#e9fbff';
+        ctx.fillStyle = q.phase % 2 > 0.8 ? "#ffd166" : "#e9fbff";
         ctx.beginPath();
         ctx.arc(x, y, q.size * (1 + q.z * 0.3), 0, TAU);
         ctx.fill();
@@ -240,7 +247,7 @@ export function HeroSection({ onOpenModal, onNavigateView }: HeroSectionProps) {
       }
     };
 
-    window.addEventListener('resize', resize, { passive: true });
+    window.addEventListener("resize", resize, { passive: true });
     resize();
     makeStars();
 
@@ -252,7 +259,7 @@ export function HeroSection({ onOpenModal, onNavigateView }: HeroSectionProps) {
     }
 
     return () => {
-      window.removeEventListener('resize', resize);
+      window.removeEventListener("resize", resize);
       cancelAnimationFrame(frameId);
     };
   }, []);
@@ -260,7 +267,7 @@ export function HeroSection({ onOpenModal, onNavigateView }: HeroSectionProps) {
   useEffect(() => {
     const canvas = orbitCanvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
     let rafId = 0;
@@ -270,7 +277,7 @@ export function HeroSection({ onOpenModal, onNavigateView }: HeroSectionProps) {
       canvas.width = parent.clientWidth;
       canvas.height = parent.clientHeight;
     };
-    window.addEventListener('resize', resize);
+    window.addEventListener("resize", resize);
     resize();
 
     let angle1 = 0;
@@ -289,7 +296,13 @@ export function HeroSection({ onOpenModal, onNavigateView }: HeroSectionProps) {
       const ry2 = ry1 * 0.75;
       const tilt2 = 24 * (Math.PI / 180);
 
-      const drawTrack = (rx: number, ry: number, tilt: number, color: string, dash: number[]) => {
+      const drawTrack = (
+        rx: number,
+        ry: number,
+        tilt: number,
+        color: string,
+        dash: number[],
+      ) => {
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate(tilt);
@@ -302,8 +315,8 @@ export function HeroSection({ onOpenModal, onNavigateView }: HeroSectionProps) {
         ctx.restore();
       };
 
-      drawTrack(rx1, ry1, tilt1, 'rgba(0, 229, 255, 0.25)', [10, 8]);
-      drawTrack(rx2, ry2, tilt2, 'rgba(245, 158, 11, 0.2)', [6, 10]);
+      drawTrack(rx1, ry1, tilt1, "rgba(0, 229, 255, 0.25)", [10, 8]);
+      drawTrack(rx2, ry2, tilt2, "rgba(245, 158, 11, 0.2)", [6, 10]);
 
       const x1Raw = rx1 * Math.cos(angle1);
       const y1Raw = ry1 * Math.sin(angle1);
@@ -312,12 +325,12 @@ export function HeroSection({ onOpenModal, onNavigateView }: HeroSectionProps) {
 
       ctx.beginPath();
       ctx.arc(x1, y1, 14, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(0, 229, 255, 0.25)';
+      ctx.fillStyle = "rgba(0, 229, 255, 0.25)";
       ctx.fill();
 
       ctx.beginPath();
       ctx.arc(x1, y1, 4.5, 0, Math.PI * 2);
-      ctx.fillStyle = '#00E5FF';
+      ctx.fillStyle = "#00E5FF";
       ctx.fill();
 
       const x2Raw = rx2 * Math.cos(-angle2);
@@ -327,12 +340,12 @@ export function HeroSection({ onOpenModal, onNavigateView }: HeroSectionProps) {
 
       ctx.beginPath();
       ctx.arc(x2, y2, 12, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255, 209, 102, 0.25)';
+      ctx.fillStyle = "rgba(255, 209, 102, 0.25)";
       ctx.fill();
 
       ctx.beginPath();
       ctx.arc(x2, y2, 4, 0, Math.PI * 2);
-      ctx.fillStyle = '#FFD166';
+      ctx.fillStyle = "#FFD166";
       ctx.fill();
 
       angle1 += 0.012;
@@ -343,16 +356,20 @@ export function HeroSection({ onOpenModal, onNavigateView }: HeroSectionProps) {
 
     rafId = requestAnimationFrame(draw);
     return () => {
-      window.removeEventListener('resize', resize);
+      window.removeEventListener("resize", resize);
       cancelAnimationFrame(rafId);
     };
   }, []);
 
   return (
-    <section id="home" ref={heroRef} className="hero-shell relative min-h-screen overflow-hidden app-view-active">
+    <section
+      id="home"
+      ref={heroRef}
+      className="hero-shell relative min-h-screen overflow-hidden app-view-active"
+    >
       <div
         id="cosmicIntro"
-        className={`cosmic-intro-layer absolute inset-0 z-30 flex items-center justify-center ${introHidden ? 'is-hidden' : ''}`}
+        className={`cosmic-intro-layer absolute inset-0 z-30 flex items-center justify-center ${introHidden ? "is-hidden" : ""}`}
         aria-hidden="true"
       >
         <canvas id="cosmicCanvas" ref={cosmicCanvasRef} />
@@ -362,34 +379,65 @@ export function HeroSection({ onOpenModal, onNavigateView }: HeroSectionProps) {
 
       <div
         id="originalHome"
-        className={`original-home relative z-10 min-h-screen flex flex-col items-center justify-center pt-28 pb-16 px-4 text-center ${homeRevealed ? 'is-revealed' : ''}`}
+        className={`original-home relative z-10 min-h-screen flex flex-col items-center justify-center pt-16 sm:pt-28 pb-16 px-4 text-center ${homeRevealed ? "is-revealed" : ""}`}
       >
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/80 border border-slate-700/60 text-xs font-semibold text-slate-300 mb-8 backdrop-blur-sm">
-          <span className="w-2 h-2 rounded-full bg-accentCyan animate-ping" />
-          <span>G H RAISONI COLLEGE OF ENGINEERING &amp; MANAGEMENT, PUNE</span>
+        <div className="college-logo-container mb-0 -translate-y-6 sm:translate-y-0 sm:mb-6 md:mb-8">
+          <img
+            src="/public/assets/college logo.jpg"
+            alt="GH Raisoni College of Engineering and Management Pune"
+            className="college-logo"
+          />
         </div>
 
-        <div className="relative w-full max-w-2xl h-64 md:h-72 flex items-center justify-center my-2 hero-3d-stage scene-3d">
+       <div className="relative w-full max-w-2xl h-auto min-h-[120px] sm:h-64 md:h-72 flex items-start justify-center -mt-4 sm:mt-0 hero-3d-stage scene-3d">
           <div className="cube-wrap" aria-hidden="true">
             <div className="cube">
-              <div className="cube-face cube-front"><span>DIY</span></div>
-              <div className="cube-face cube-back"><span>DIY</span></div>
-              <div className="cube-face cube-right"><span>DIY</span></div>
-              <div className="cube-face cube-left"><span>DIY</span></div>
-              <div className="cube-face cube-top"><span>DIY</span></div>
-              <div className="cube-face cube-bottom"><span>DIY</span></div>
+              <div className="cube-face cube-front">
+                <span>DIY</span>
+              </div>
+              <div className="cube-face cube-back">
+                <span>DIY</span>
+              </div>
+              <div className="cube-face cube-right">
+                <span>DIY</span>
+              </div>
+              <div className="cube-face cube-left">
+                <span>DIY</span>
+              </div>
+              <div className="cube-face cube-top">
+                <span>DIY</span>
+              </div>
+              <div className="cube-face cube-bottom">
+                <span>DIY</span>
+              </div>
             </div>
           </div>
-          <div className="orbit-3d one" aria-hidden="true"><i /></div>
-          <div className="orbit-3d two" aria-hidden="true"><i /></div>
-          <canvas id="orbitCanvas" ref={orbitCanvasRef} className="absolute inset-0 w-full h-full pointer-events-none" />
+          <div className="orbit-3d one" aria-hidden="true">
+            <i />
+          </div>
+          <div className="orbit-3d two" aria-hidden="true">
+            <i />
+          </div>
+          <canvas
+            id="orbitCanvas"
+            ref={orbitCanvasRef}
+            className="absolute inset-0 w-full h-full pointer-events-none"
+          />
 
-          <div className="relative z-10 select-none depth-title">
+          <div className="relative z-10 -translate-y-20 sm:-translate-y-10 select-none depth-title">
             <p className="text-xs md:text-sm font-semibold tracking-[0.35em] text-accentCyan uppercase mb-1">
               G H Raisoni Student Community
             </p>
-            <h1 className="font-display text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-black tracking-tight text-white drop-shadow-2xl">
-              DIY CLUB
+            <h1 className="flex items-center justify-center gap-2 sm:gap-4">
+              <img
+                src="/public/assets/diy-logo-transparent.png"
+                alt="DIY Club Logo"
+                className="w-24 sm:w-32 md:w-40 lg:w-48 h-auto object-contain"
+              />
+
+              <span className="relative top-3 font-display text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight text-slate-950 drop-shadow-[0_4px_0_rgba(245,158,11,0.8)]">
+                CLUB
+              </span>
             </h1>
             <p className="text-xs md:text-sm font-medium tracking-[0.25em] text-accentGold uppercase mt-2">
               INNOVATE • COLLABORATE • ELEVATE
@@ -402,7 +450,9 @@ export function HeroSection({ onOpenModal, onNavigateView }: HeroSectionProps) {
             “Innovate, Collaborate, and Elevate”
           </p>
           <p className="text-slate-400 text-xs md:text-sm mt-2 leading-relaxed">
-            Bridging engineering, technical skills, and creative physical arts through a student-run platform that encourages practical, hands-on projects, real-world problem-solving, and sustainable innovation.
+            Bridging engineering, technical skills, and creative physical arts
+            through a student-run platform that encourages practical, hands-on
+            projects, real-world problem-solving, and sustainable innovation.
           </p>
         </div>
 
@@ -419,7 +469,7 @@ export function HeroSection({ onOpenModal, onNavigateView }: HeroSectionProps) {
             href="#about"
             onClick={(e) => {
               e.preventDefault();
-              onNavigateView('about');
+              onNavigateView("about");
             }}
             className="cinematic-ready px-6 py-3 rounded-xl bg-diySlate border border-diyBorder text-white font-semibold text-sm hover:bg-slate-800 transition-all flex items-center gap-2"
           >
@@ -432,11 +482,13 @@ export function HeroSection({ onOpenModal, onNavigateView }: HeroSectionProps) {
           href="#about"
           onClick={(e) => {
             e.preventDefault();
-            onNavigateView('about');
+            onNavigateView("about");
           }}
           className="mt-16 flex flex-col items-center gap-1 text-slate-500 hover:text-accentCyan transition-colors animate-bounce"
         >
-          <span className="text-[10px] font-bold tracking-widest uppercase">Scroll To Explore</span>
+          <span className="text-[10px] font-bold tracking-widest uppercase">
+            Scroll To Explore
+          </span>
           <ChevronDown className="w-5 h-5" />
         </a>
       </div>
