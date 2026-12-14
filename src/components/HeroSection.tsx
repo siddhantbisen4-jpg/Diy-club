@@ -389,59 +389,64 @@ export function HeroSection({ onOpenModal, onNavigateView }: HeroSectionProps) {
           />
         </div>
 
-       <div className="relative w-full max-w-2xl h-auto min-h-[120px] sm:h-64 md:h-72 flex items-start justify-center -mt-4 sm:mt-0 hero-3d-stage scene-3d">
-          <div className="cube-wrap" aria-hidden="true">
-            <div className="cube">
-              <div className="cube-face cube-front">
-                <span>DIY</span>
+       <div className="relative w-full max-w-2xl h-auto min-h-[120px] sm:h-64 md:h-72 flex items-center justify-center -mt-4 sm:mt-0 hero-3d-stage scene-3d">
+          <div className="hero-title-group">
+            {/* Cube motion + orbits sit centered behind the whole heading block */}
+            <div className="hero-title-fx" aria-hidden="true">
+              <div className="cube-wrap">
+                <div className="cube">
+                  <div className="cube-face cube-front">
+                    <span>DIY</span>
+                  </div>
+                  <div className="cube-face cube-back">
+                    <span>DIY</span>
+                  </div>
+                  <div className="cube-face cube-right">
+                    <span>DIY</span>
+                  </div>
+                  <div className="cube-face cube-left">
+                    <span>DIY</span>
+                  </div>
+                  <div className="cube-face cube-top">
+                    <span>DIY</span>
+                  </div>
+                  <div className="cube-face cube-bottom">
+                    <span>DIY</span>
+                  </div>
+                </div>
               </div>
-              <div className="cube-face cube-back">
-                <span>DIY</span>
+              <div className="orbit-3d one">
+                <i />
               </div>
-              <div className="cube-face cube-right">
-                <span>DIY</span>
+              <div className="orbit-3d two">
+                <i />
               </div>
-              <div className="cube-face cube-left">
-                <span>DIY</span>
-              </div>
-              <div className="cube-face cube-top">
-                <span>DIY</span>
-              </div>
-              <div className="cube-face cube-bottom">
-                <span>DIY</span>
-              </div>
-            </div>
-          </div>
-          <div className="orbit-3d one" aria-hidden="true">
-            <i />
-          </div>
-          <div className="orbit-3d two" aria-hidden="true">
-            <i />
-          </div>
-          <canvas
-            id="orbitCanvas"
-            ref={orbitCanvasRef}
-            className="absolute inset-0 w-full h-full pointer-events-none"
-          />
-
-          <div className="relative z-10 -translate-y-20 sm:-translate-y-10 select-none depth-title">
-            <p className="text-xs md:text-sm font-semibold tracking-[0.35em] text-accentCyan uppercase mb-1">
-              G H Raisoni Student Community
-            </p>
-            <h1 className="flex items-center justify-center gap-2 sm:gap-4">
-              <img
-                src="/public/assets/diy-logo-transparent.png"
-                alt="DIY Club Logo"
-                className="w-24 sm:w-32 md:w-40 lg:w-48 h-auto object-contain"
+              <canvas
+                id="orbitCanvas"
+                ref={orbitCanvasRef}
+                className="absolute inset-0 w-full h-full pointer-events-none"
               />
+            </div>
 
-              <span className="relative top-3 font-display text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight text-slate-950 drop-shadow-[0_4px_0_rgba(245,158,11,0.8)]">
-                CLUB
-              </span>
-            </h1>
-            <p className="text-xs md:text-sm font-medium tracking-[0.25em] text-accentGold uppercase mt-2">
-              INNOVATE • COLLABORATE • ELEVATE
-            </p>
+            <div className="relative z-10 select-none depth-title">
+              <p className="text-xs md:text-sm font-semibold tracking-[0.35em] text-accentCyan uppercase mb-1">
+                G H Raisoni Student Community
+              </p>
+              <h1 className="flex items-center justify-center gap-2 sm:gap-4">
+                <img
+                  src="/public/assets/diy-logo-transparent.png"
+                  alt="DIY Club Logo"
+                  className="w-24 sm:w-32 md:w-40 lg:w-48 h-auto object-contain"
+                />
+
+                <span className="relative top-3 font-display text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight text-slate-950 drop-shadow-[0_4px_0_rgba(245,158,11,0.8)]">
+                  CLUB
+                </span>
+              </h1>
+              <p className="text-xs md:text-sm font-medium tracking-[0.25em] text-accentGold uppercase mt-2">
+                INNOVATE • COLLABORATE • ELEVATE
+              </p>
+            </div>
           </div>
         </div>
 
