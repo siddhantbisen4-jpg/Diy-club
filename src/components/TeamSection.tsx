@@ -96,50 +96,56 @@ export const DOMAINS: DomainConfig[] = [
  * by including more than one DomainId in their `domains` array.
  */
 const MEMBER_DIRECTORY: DomainMember[] = [
-  // PR Team (6)
-  { id: 'pr-1', name: 'Yash Sangale', role: 'Member', initials: 'YS', domains: ['pr'] },
-  { id: 'pr-2', name: 'Tanmay Alhate', role: 'Member', initials: 'TA', domains: ['pr'] },
-  { id: 'pr-3', name: 'Arya Sankpal', role: 'Member', initials: 'AS', domains: ['pr'] },
-  { id: 'pr-4', name: 'Tamanna Bhangadia', role: 'Member', initials: 'TB', domains: ['pr'] },
-  { id: 'pr-5', name: 'Kartiki Dabhade', role: 'Member', initials: 'KD', domains: ['pr'] },
-  { id: 'pr-6', name: 'Vanshika Nikam', role: 'Member', initials: 'VN', domains: ['pr'] },
+  // PR Team (7)
+  { id: 'pr-1', name: 'Ananya Mishra', role: 'Lead', initials: 'AM', domains: ['pr'] },
+  { id: 'pr-2', name: 'Yash Sangale', role: 'Member', initials: 'YS', domains: ['pr'] },
+  { id: 'pr-3', name: 'Tanmay Alhate', role: 'Member', initials: 'TA', domains: ['pr'] },
+  { id: 'pr-4', name: 'Arya Sankpal', role: 'Member', initials: 'AS', domains: ['pr'] },
+  { id: 'pr-5', name: 'Tamanna Bhangadia', role: 'Member', initials: 'TB', domains: ['pr'] },
+  { id: 'pr-6', name: 'Kartiki Dabhade', role: 'Member', initials: 'KD', domains: ['pr'] },
+  { id: 'pr-7', name: 'Vanshika Nikam', role: 'Member', initials: 'VN', domains: ['pr'] },
 
-  // Documentation Team (3)
-  { id: 'doc-1', name: 'Vishal Birajdar', role: 'Member', initials: 'VB', domains: ['documentation'] },
-  { id: 'doc-2', name: 'Tejas Bondar', role: 'Member', initials: 'TB', domains: ['documentation'] },
-  { id: 'doc-3', name: 'Om Kodilkar', role: 'Member', initials: 'OK', domains: ['documentation'] },
+  // Documentation Team (4)
+  { id: 'doc-1', name: 'Abhishek Jadhav', role: 'Lead', initials: 'AJ', domains: ['documentation'] },
+  { id: 'doc-2', name: 'Vishal Birajdar', role: 'Member', initials: 'VB', domains: ['documentation'] },
+  { id: 'doc-3', name: 'Tejas Bondar', role: 'Member', initials: 'TB', domains: ['documentation'] },
+  { id: 'doc-4', name: 'Om Kodilkar', role: 'Member', initials: 'OK', domains: ['documentation'] },
 
-  // Technical Team (5)
-  { id: 'tech-1', name: 'Prithvi', role: 'Member', initials: 'PR', domains: ['technical'] },
-  { id: 'tech-2', name: 'Ayush Singh', role: 'Member', initials: 'AS', domains: ['technical'] },
-  { id: 'tech-3', name: 'Rutuja Gaikwad', role: 'Member', initials: 'RG', domains: ['technical'] },
-  { id: 'tech-4', name: 'Rucha More', role: 'Member', initials: 'RM', domains: ['technical'] },
-  { id: 'tech-5', name: 'Aditya Singh', role: 'Member', initials: 'AS', domains: ['technical'] },
+  // Technical Team (6)
+  { id: 'tech-1', name: 'Siddhant Bisen', role: 'Lead', initials: 'SB', domains: ['technical'] },
+  { id: 'tech-2', name: 'Prithvi', role: 'Member', initials: 'PR', domains: ['technical'] },
+  { id: 'tech-3', name: 'Ayush Singh', role: 'Member', initials: 'AS', domains: ['technical'] },
+  { id: 'tech-4', name: 'Rutuja Gaikwad', role: 'Member', initials: 'RG', domains: ['technical'] },
+  { id: 'tech-5', name: 'Rucha More', role: 'Member', initials: 'RM', domains: ['technical'] },
+  { id: 'tech-6', name: 'Aditya Singh', role: 'Member', initials: 'AS', domains: ['technical'] },
 
-  // Management Team (8)
-  { id: 'mgmt-1', name: 'Pravin Patil', role: 'Member', initials: 'PP', domains: ['management'] },
-  { id: 'mgmt-2', name: 'Aditya Bhalerao', role: 'Member', initials: 'AB', domains: ['management'] },
-  { id: 'mgmt-3', name: 'Sanskar Parande', role: 'Member', initials: 'SP', domains: ['management'] },
-  { id: 'mgmt-4', name: 'Yugant Sathwane', role: 'Member', initials: 'YS', domains: ['management'] },
-  { id: 'mgmt-5', name: 'Prachi Wagh', role: 'Member', initials: 'PW', domains: ['management'] },
-  { id: 'mgmt-6', name: 'Sujeet Deukar', role: 'Member', initials: 'SD', domains: ['management'] },
-  { id: 'mgmt-7', name: 'Sanjana Shinde', role: 'Member', initials: 'SS', domains: ['management'] },
-  { id: 'mgmt-8', name: 'Chirayu More', role: 'Member', initials: 'CM', domains: ['management'] },
-
+  // Management Team (9)
+  { id: 'mgmt-1', name: 'Trisha Mulik', role: 'Lead', initials: 'TM', domains: ['management'] },
+  { id: 'mgmt-2', name: 'Pravin Patil', role: 'Member', initials: 'PP', domains: ['management'] },
+  { id: 'mgmt-3', name: 'Aditya Bhalerao', role: 'Member', initials: 'AB', domains: ['management'] },
+  { id: 'mgmt-4', name: 'Sanskar Parande', role: 'Member', initials: 'SP', domains: ['management'] },
+  { id: 'mgmt-5', name: 'Yugant Sathwane', role: 'Member', initials: 'YS', domains: ['management'] },
+  { id: 'mgmt-6', name: 'Prachi Wagh', role: 'Member', initials: 'PW', domains: ['management'] },
+  { id: 'mgmt-7', name: 'Sujeet Deukar', role: 'Member', initials: 'SD', domains: ['management'] },
+  { id: 'mgmt-8', name: 'Sanjana Shinde', role: 'Member', initials: 'SS', domains: ['management'] },
+  { id: 'mgmt-9', name: 'Chirayu More', role: 'Member', initials: 'CM', domains: ['management'] },
+  
   // Content Team (5)
-  { id: 'content-1', name: 'Shradha Ingole', role: 'Member', initials: 'SI', domains: ['content'] },
-  { id: 'content-2', name: 'Paratiksha Pawar', role: 'Member', initials: 'PP', domains: ['content'] },
-  { id: 'content-3', name: 'Prathmesh Ravirkar', role: 'Member', initials: 'PR', domains: ['content'] },
-  { id: 'content-4', name: 'Shilpa Ray', role: 'Member', initials: 'SR', domains: ['content'] },
-  { id: 'content-5', name: 'Shirley Bankar', role: 'Member', initials: 'SB', domains: ['content'] },
+  { id: 'content-1', name: 'Shahnawaz', role: 'Lead', initials: 'S', domains: ['content'] },
+  { id: 'content-2', name: 'Shradha Ingole', role: 'Member', initials: 'SI', domains: ['content'] },
+  { id: 'content-3', name: 'Paratiksha Pawar', role: 'Member', initials: 'PP', domains: ['content'] },
+  { id: 'content-4', name: 'Prathmesh Ravirkar', role: 'Member', initials: 'PR', domains: ['content'] },
+  { id: 'content-5', name: 'Shilpa Ray', role: 'Member', initials: 'SR', domains: ['content'] },
+  { id: 'content-6', name: 'Shirley Bankar', role: 'Member', initials: 'SB', domains: ['content'] },
 
-  // Decor Team (6)
-  { id: 'decor-1', name: 'Varun Saigar', role: 'Member', initials: 'VS', domains: ['decor'] },
-  { id: 'decor-2', name: 'Nidhi Sangare', role: 'Member', initials: 'NS', domains: ['decor'] },
-  { id: 'decor-3', name: 'Shivani Kshirsagar', role: 'Member', initials: 'SK', domains: ['decor'] },
-  { id: 'decor-4', name: 'Sanskruti Bhagyawant', role: 'Member', initials: 'SB', domains: ['decor'] },
-  { id: 'decor-5', name: 'Vaishnavi Deore', role: 'Member', initials: 'VD', domains: ['decor'] },
-  { id: 'decor-6', name: 'Atharva Patil', role: 'Member', initials: 'AP', domains: ['decor'] },
+  // Decor Team (7)
+  { id: 'decor-1', name: 'Asmita Andure', role: 'Lead', initials: 'AA', domains: ['decor'] },
+  { id: 'decor-2', name: 'Varun Saigar', role: 'Member', initials: 'VS', domains: ['decor'] },
+  { id: 'decor-3', name: 'Nidhi Sangare', role: 'Member', initials: 'NS', domains: ['decor'] },
+  { id: 'decor-4', name: 'Shivani Kshirsagar', role: 'Member', initials: 'SK', domains: ['decor'] },
+  { id: 'decor-5', name: 'Sanskruti Bhagyawant', role: 'Member', initials: 'SB', domains: ['decor'] },
+  { id: 'decor-6', name: 'Vaishnavi Deore', role: 'Member', initials: 'VD', domains: ['decor'] },
+  { id: 'decor-7', name: 'Atharva Patil', role: 'Member', initials: 'AP', domains: ['decor'] },
 ];
 
 export const DOMAIN_MEMBERS: Record<DomainId, DomainMember[]> = DOMAINS.reduce(
