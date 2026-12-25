@@ -2659,6 +2659,7 @@ body.diy-game-open .diy-theme-btn {
 }
 
 /* Build Challenge Game Styles */
+<<<<<<< HEAD
 .bcg-card {
   position: relative;
   max-width: 34rem;
@@ -4244,6 +4245,7 @@ body.diy-light .ghrcem-logo-wrap {
     margin-bottom: 1.25rem;
   }
 }
+<<<<<<< HEAD
 
 /* GH Raisoni Transparent Logo */
 
@@ -6305,3 +6307,48 @@ body.diy-light .event-gallery-number {
   }
 }
 
+=======
+=======
+.bcg-card{position:relative;max-width:34rem;margin:0 auto;border-radius:2rem;padding:2rem 1.75rem 2.2rem;background:linear-gradient(145deg,rgba(28,32,44,.96),rgba(10,13,20,.98));border:1.5px solid rgba(0,229,255,.38);box-shadow:0 24px 70px -24px rgba(0,229,255,.28)}
+.bcg-pill{display:inline-flex;align-items:center;gap:.4rem;padding:.55rem 1.1rem;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#cbd5e1;font-size:.72rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.bcg-title{font-family:'Space Grotesk',sans-serif;font-weight:800;font-size:2.1rem;line-height:1.1;color:#fff;margin:1.3rem 0 .7rem}
+.bcg-sub{color:#94a3b8;font-size:1.02rem;line-height:1.55;margin:0 0 1.4rem}
+.bcg-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem}
+.bcg-field{display:flex;flex-direction:column;gap:.35rem;min-width:0}
+.bcg-field span{font-size:.62rem;font-weight:800;letter-spacing:.14em;color:#64748b;text-transform:uppercase}
+.bcg-input{width:100%;min-width:0;padding:.95rem .9rem;border-radius:1.1rem;background:#0f1117;color:#f8fafc;border:1.5px solid #2b3245;font-size:.92rem;outline:none;transition:border-color .2s,box-shadow .2s}
+.bcg-input::placeholder{color:#64748b}
+.bcg-input:focus{border-color:#00e5ff;box-shadow:0 0 0 3px rgba(0,229,255,.15)}
+.bcg-go{margin-top:1.4rem;padding:1rem 1.7rem;border-radius:999px;background:#00e5ff;color:#000;font-weight:800;font-size:1.05rem;border:none;cursor:pointer;box-shadow:0 0 28px rgba(0,229,255,.35);transition:transform .15s,background .2s}
+.bcg-go:hover{background:#67f0ff;transform:translateY(-1px)}.bcg-go:active{transform:scale(.97)}
+.bcg-hint{color:#f87171;font-size:.8rem;margin:.8rem 0 0;min-height:1em}
+.bcg-result{margin-top:1.4rem;padding:1.3rem 1.2rem;border-radius:1.3rem;background:rgba(0,229,255,.06);border:1px solid rgba(0,229,255,.25);animation:bcgPop .45s ease both}
+.bcg-result[hidden]{display:none}
+.bcg-tag{font-size:.62rem;font-weight:800;letter-spacing:.2em;color:#00e5ff;text-transform:uppercase}
+.bcg-name{font-family:'Space Grotesk',sans-serif;font-weight:800;font-size:1.5rem;color:#fff;margin:.35rem 0 .5rem}
+.bcg-desc{color:#cbd5e1;font-size:.9rem;line-height:1.55;margin:0}
+.bcg-meta{display:flex;flex-wrap:wrap;gap:.45rem;margin:.9rem 0}
+.bcg-chip{padding:.3rem .7rem;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#e2e8f0;font-size:.72rem;font-weight:600}
+.bcg-steps{list-style:decimal outside;margin:.2rem 0 0;padding-left:1.4rem;color:#cbd5e1;font-size:.86rem;line-height:1.6}
+.bcg-steps li{margin:.25rem 0}
+.bcg-again{margin-top:1rem;padding:.55rem 1.1rem;border-radius:999px;background:transparent;border:1px solid rgba(0,229,255,.45);color:#00e5ff;font-weight:700;font-size:.8rem;cursor:pointer}
+.bcg-again:hover{background:rgba(0,229,255,.1)}
+@keyframes bcgPop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+@media(max-width:560px){.bcg-card{padding:1.5rem 1.1rem 1.7rem;border-radius:1.6rem}.bcg-fields{grid-template-columns:1fr}.bcg-title{font-size:1.8rem}}
+@media(prefers-reduced-motion:reduce){.bcg-result{animation:none}}
+body.diy-light .bcg-card{background:linear-gradient(160deg,#FFFFFF,#FFF6E3);border-color:rgba(245,158,11,.5);box-shadow:0 24px 60px -26px rgba(255,154,31,.5)}
+body.diy-light .bcg-pill{background:#FFF3D6;border-color:#E8DFC9;color:#6B4A1F}
+body.diy-light .bcg-title,body.diy-light .bcg-name{color:#1B1B2F}
+body.diy-light .bcg-sub,body.diy-light .bcg-desc,body.diy-light .bcg-steps{color:#4B5563}
+body.diy-light .bcg-field span{color:#8B6A34}
+body.diy-light .bcg-input{background:#FFFFFF;color:#1B1B2F;border-color:#DDD2B8}
+body.diy-light .bcg-input:focus{border-color:#F59E0B;box-shadow:0 0 0 3px rgba(245,158,11,.2)}
+body.diy-light .bcg-result{background:#FFF9EA;border-color:#EBD9A8}
+body.diy-light .bcg-tag{color:#B45309}
+body.diy-light .bcg-chip{background:#FFFFFF;border-color:#E8DFC9;color:#4B3A1A}
+body.diy-light .bcg-again{border-color:#F59E0B;color:#B45309}body.diy-light .bcg-again:hover{background:#FFF3D6}
+.domain-logo-img{transition:filter .25s ease}
+body.diy-light .domain-logo-img{filter:invert(1) hue-rotate(180deg) brightness(1.06) contrast(1.05)}
+@media(prefers-reduced-motion:reduce){.domain-logo-img{transition:none}}
+>>>>>>> Arya_Project
+>>>>>>> a10a45e3bc9d6b3a8cb3ba51468dd0183dafb5b5
