@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AboutSection } from './components/AboutSection';
+import { AdminDashboard } from './components/AdminDashboard';
 import { ConnectSection } from './components/ConnectSection';
 import { EventsSection } from './components/EventsSection';
 import { Footer } from './components/Footer';
@@ -9,8 +10,41 @@ import { Navbar } from './components/Navbar';
 import { RegistrationModal } from './components/RegistrationModal';
 import { TeamSection } from './components/TeamSection';
 import { ThemeBackdrop } from './components/ThemeBackdrop';
-
+import { AuthPage } from './pages/AuthPage';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { EventDetailsPage } from './components/EventDetailsPage';
+import { EventDetailsRoute } from './pages/EventDetailsRoute';
 export default function App() {
+  useEffect(() => {
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const socket = new WebSocket(`${protocol}//${window.location.host}/ws`);
+
+    socket.addEventListener('message', (message) => {
+      try {
+        const payload = JSON.parse(String(message.data)) as { type?: string };
+        if (payload.type === 'site-content-updated') {
+          window.dispatchEvent(new Event('diy-site-content-updated'));
+          fetch('/api/featured-event')
+            .then((response) => (response.ok ? response.json() : null))
+            .then((featuredEvent) => {
+              if (featuredEvent) {
+                window.dispatchEvent(
+                  new CustomEvent('diy-featured-event-updated', {
+                    detail: featuredEvent,
+                  }),
+                );
+              }
+            })
+            .catch(() => undefined);
+        }
+      } catch {
+        // Ignore unrelated or malformed WebSocket messages.
+      }
+    });
+
+    return () => socket.close();
+  }, []);
+
   const [isLight, setIsLight] = useState<boolean>(() => {
     try {
       return localStorage.getItem('diyTheme') === 'light';
@@ -77,21 +111,31 @@ export default function App() {
     });
   }, []);
 
-  const navigateView = useCallback((id: string) => {
-    setMenuOpen(false);
-    if (id === 'play' || id === 'badges') {
-      setGameScrollTarget(id);
-      setGameOpen(true);
-      return;
-    }
-    const target = document.getElementById(id);
-    if (target) {
-      const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-      requestAnimationFrame(() => {
-        target.scrollIntoView({ behavior, block: 'start' });
-      });
-    }
-  }, []);
+  
+const navigateView = useCallback((id: string) => {
+  setMenuOpen(false);
+
+  // Open the Login / Register page
+  if (id === 'login') {
+    window.location.href = '/login';
+    return;
+  }
+
+  if (id === 'play' || id === 'badges') {
+    setGameScrollTarget(id);
+    setGameOpen(true);
+    return;
+  }
+
+  const target = document.getElementById(id);
+  if (target) {
+    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    requestAnimationFrame(() => {
+      target.scrollIntoView({ behavior, block: 'start' });
+    });
+  }
+}, []);
+
 
   const showRegistrationToast = useCallback(() => {
     setToastVisible(true);
@@ -416,9 +460,31 @@ export default function App() {
     };
   }, [gameModalBlocked, gameOpen, menuOpen, regModalOpen]);
 
+  if (window.location.pathname === '/admin' || window.location.pathname === '/admin/') {
+    return <AdminDashboard />;
+  }
+if (window.location.pathname === '/login') {
   return (
-    <>
-      <div id="diyProgress" ref={progressRef} />
+    <AuthPage
+      onBack={() => {
+        window.location.href = '/';
+      }}
+    />
+  );
+}
+  return (
+  <BrowserRouter>
+    <Routes>
+      <Route
+        path="/events/:eventId"
+        element={<EventDetailsRoute />}
+      />
+
+      <Route
+        path="*"
+        element={
+          <>
+            <div id="diyProgress" ref={progressRef} />
       <div className="diy-cursor-glow" ref={glowRef} />
 
       <ThemeBackdrop />
@@ -462,6 +528,11 @@ export default function App() {
         onClose={() => setGameOpen(false)}
         onModalStateChange={setGameModalBlocked}
       />
+      
     </>
+        }
+      />
+    </Routes>
+  </BrowserRouter>
   );
 }

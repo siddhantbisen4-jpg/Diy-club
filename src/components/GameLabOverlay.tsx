@@ -64,6 +64,11 @@ export function GameLabOverlay({ open, scrollTarget, onClose, onModalStateChange
   const [adminClaimInput, setAdminClaimInput] = useState('');
   const [adminErr, setAdminErr] = useState('');
   const [adminData, setAdminData] = useState<AdminOverview | null>(null);
+  const [eventTitle, setEventTitle] = useState('Innovate, Collaborate, and Elevate');
+  const [eventDescription, setEventDescription] = useState('Bridging engineering, technical skills, and creative physical arts through a student-run platform that encourages practical, hands-on projects, real-world problem-solving, and sustainable innovation.');
+  const [eventPoster, setEventPoster] = useState('');
+  const [eventSaveMessage, setEventSaveMessage] = useState('');
+  const [eventSaving, setEventSaving] = useState(false);
 
   useEffect(() => {
     onModalStateChange?.(acctOpen || adminOpen);
@@ -285,8 +290,54 @@ export function GameLabOverlay({ open, scrollTarget, onClose, onModalStateChange
       const d = (await r.json()) as AdminOverview & { error?: string };
       if (!r.ok) throw new Error(d.error || 'Failed to load');
       setAdminData(d);
+      const eventResponse = await fetch('/api/featured-event');
+      if (eventResponse.ok) {
+        const event = await eventResponse.json() as { title?: string; description?: string; poster?: string };
+        setEventTitle(event.title || '');
+        setEventDescription(event.description || '');
+        setEventPoster(event.poster || '');
+      }
     } catch (e) {
       setAdminErr(e instanceof Error ? e.message : 'Failed to load');
+    }
+  };
+
+  const handleEventPosterChange = (file?: File) => {
+    setEventSaveMessage('');
+    if (!file) return;
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      setEventSaveMessage('Please choose a PNG, JPG, or WEBP image.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setEventSaveMessage('Poster must be smaller than 5 MB.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => setEventPoster(typeof reader.result === 'string' ? reader.result : '');
+    reader.onerror = () => setEventSaveMessage('Could not read that image. Please try another file.');
+    reader.readAsDataURL(file);
+  };
+
+  const handleSaveFeaturedEvent = async () => {
+    setEventSaving(true);
+    setEventSaveMessage('');
+    try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (adminKeyInput) headers['x-admin-key'] = adminKeyInput;
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const response = await fetch('/api/admin/featured-event', {
+        method: 'PUT', headers,
+        body: JSON.stringify({ title: eventTitle, description: eventDescription, poster: eventPoster }),
+      });
+      const result = await response.json() as { error?: string; event?: { title: string; description: string; poster: string } };
+      if (!response.ok) throw new Error(result.error || 'Could not publish event');
+      if (result.event) window.dispatchEvent(new CustomEvent('diy-featured-event-updated', { detail: result.event }));
+      setEventSaveMessage('Featured event published successfully.');
+    } catch (error) {
+      setEventSaveMessage(error instanceof Error ? error.message : 'Could not publish event');
+    } finally {
+      setEventSaving(false);
     }
   };
 
@@ -630,6 +681,32 @@ export function GameLabOverlay({ open, scrollTarget, onClose, onModalStateChange
                   <b>{adminData.onlineNow}</b>Live viewers
                 </div>
               </div>
+              <section className="adm-event-editor">
+                <div className="adm-event-heading">
+                  <div>
+                    <span className="adm-event-eyebrow">HOMEPAGE FEATURE</span>
+                    <h4>Featured event poster</h4>
+                    <p>Update the event details and poster shown on the homepage.</p>
+                  </div>
+                  <span className="adm-event-icon">✦</span>
+                </div>
+                <label htmlFor="admEventTitle">Event title</label>
+                <input id="admEventTitle" maxLength={120} value={eventTitle} onChange={(e) => setEventTitle(e.target.value)} placeholder="Enter event title" />
+                <label htmlFor="admEventDescription">Event description</label>
+                <textarea id="admEventDescription" maxLength={1200} rows={3} value={eventDescription} onChange={(e) => setEventDescription(e.target.value)} placeholder="Write a short event description" />
+                <label htmlFor="admEventPoster">Poster image (PNG, JPG, WEBP · max 5 MB)</label>
+                <input id="admEventPoster" type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => handleEventPosterChange(e.target.files?.[0])} />
+                {eventPoster && (
+                  <div className="adm-event-preview-wrap">
+                    <img className="adm-event-preview" src={eventPoster} alt="Featured event poster preview" />
+                    <button type="button" className="adm-event-remove" onClick={() => setEventPoster('')}>Remove poster</button>
+                  </div>
+                )}
+                <button type="button" className="arc-btn adm-event-publish" disabled={eventSaving || !eventTitle.trim() || !eventDescription.trim()} onClick={handleSaveFeaturedEvent}>
+                  {eventSaving ? 'Publishing…' : 'Publish event to homepage'}
+                </button>
+                <p className="adm-event-message" role="status">{eventSaveMessage}</p>
+              </section>
               <h4 className="text-xs font-bold text-slate-400 mt-5 mb-1">Recent scores</h4>
               <table className="adm-table">
                 <thead>

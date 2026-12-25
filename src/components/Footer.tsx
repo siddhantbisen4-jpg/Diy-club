@@ -1,4 +1,6 @@
 import { ClipboardPen, Instagram, Linkedin, MessageCircle } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import type { SiteContent } from '../types/siteContent';
 
 interface FooterProps {
   onOpenModal: () => void;
@@ -6,15 +8,29 @@ interface FooterProps {
 }
 
 export function Footer({ onOpenModal, onNavigateView }: FooterProps) {
+  const [footerContent, setFooterContent] = useState<SiteContent['footer']>({ clubName: 'DIY CLUB GHRCEM', tagline: 'Innovate, Collaborate, and Elevate', description: 'Bridging engineering, technical skills, and creative physical arts through a student-run platform that encourages practical, hands-on projects, real-world problem-solving, and sustainable innovation.' });
+  useEffect(() => {
+    let active = true;
+    const loadFooter = () => {
+      fetch('/api/site-content').then(response => response.ok ? response.json() : null)
+        .then(data => { if (active && data?.footer) setFooterContent(data.footer); }).catch(() => undefined);
+    };
+    loadFooter();
+    window.addEventListener('diy-site-content-updated', loadFooter);
+    return () => {
+      active = false;
+      window.removeEventListener('diy-site-content-updated', loadFooter);
+    };
+  }, []);
   return (
     <footer className="mt-20 border-t border-diyBorder bg-diyDark/90 backdrop-blur-md pt-16 pb-12 px-4">
       <div className="max-w-5xl mx-auto flex flex-col items-center text-center">
-        <h2 className="font-display text-4xl sm:text-6xl font-black text-slate-800 tracking-wider select-none mb-3">
-          DIY CLUB GHRCEM
+        <h2 className="footer-brand font-display text-4xl sm:text-6xl font-black tracking-wider select-none mb-3">
+          {footerContent.clubName}
         </h2>
 
         <p className="text-accentGold font-bold text-base md:text-lg mb-1">
-          “Innovate, Collaborate, and Elevate”
+          “{footerContent.tagline}”
         </p>
         <p className="text-slate-400 text-xs md:text-sm max-w-md">
           G H Raisoni College of Engineering &amp; Management, Pune, India
@@ -127,7 +143,7 @@ export function Footer({ onOpenModal, onNavigateView }: FooterProps) {
           © 2026 DIY Club, G H Raisoni College of Engineering &amp; Management, Pune. All rights reserved.
         </p>
         <p className="text-slate-600 text-[11px] mt-1">
-          Bridging engineering, technical skills, creative physical arts, and eco-sustainability.
+          {footerContent.description}
         </p>
       </div>
     </footer>

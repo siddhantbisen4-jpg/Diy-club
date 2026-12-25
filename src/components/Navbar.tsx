@@ -1,5 +1,6 @@
 import { Sparkles } from 'lucide-react';
-
+import { useAuth } from '../context/AuthContext';
+import { signOutStudent } from '../lib/auth/auth';
 interface NavbarProps {
   isLight: boolean;
   onToggleTheme: () => void;
@@ -19,6 +20,18 @@ export function Navbar({
   onOpenModal,
   onNavigateView,
 }: NavbarProps) {
+  const { user, loading } = useAuth();
+
+  const handleLogout = async () => {
+  try {
+    await signOutStudent();
+    window.location.href = '/';
+  } catch (error) {
+    console.error('Logout failed:', error);
+    alert('Unable to log out. Please try again.');
+  }
+};
+
   return (
     <>
       <header className="fixed top-4 left-0 right-0 z-50 px-4 max-w-4xl mx-auto">
@@ -65,14 +78,32 @@ export function Navbar({
           </a>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onOpenModal}
-              className="px-4 py-1.5 text-xs font-bold rounded-full bg-accentCyan text-black hover:bg-cyan-300 transition-all shadow-lg hover:shadow-cyan-500/25 flex items-center gap-1.5 cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Register</span>
-            </button>
+            {!loading && (
+  user ? (
+    <>
+      <span className="hidden sm:block text-xs font-semibold text-white max-w-[120px] truncate">
+        {user.user_metadata?.full_name || user.email}
+      </span>
+
+      <button
+        type="button"
+        onClick={handleLogout}
+        className="px-4 py-1.5 text-xs font-bold rounded-full bg-red-500 text-white hover:bg-red-400 transition-all shadow-lg flex items-center gap-1.5 cursor-pointer"
+      >
+        <span>Logout</span>
+      </button>
+    </>
+  ) : (
+    <button
+      type="button"
+      onClick={() => onNavigateView('login')}
+      className="px-4 py-1.5 text-xs font-bold rounded-full bg-accentCyan text-black hover:bg-cyan-300 transition-all shadow-lg hover:shadow-cyan-500/25 flex items-center gap-1.5 cursor-pointer"
+    >
+      <Sparkles className="w-3.5 h-3.5" />
+      <span>Register</span>
+    </button>
+  )
+)}
           </div>
         </nav>
       </header>
