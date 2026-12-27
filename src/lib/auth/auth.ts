@@ -15,7 +15,7 @@ export async function signUpStudent(data: {
     email: data.email,
     password: data.password,
     options: {
-     emailredirectTo: `${window.location.origin}/`,
+      emailRedirectTo: `${window.location.origin}/`,
       data: {
         full_name: data.fullName,
         phone: data.phone,

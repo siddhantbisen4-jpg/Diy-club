@@ -22,7 +22,20 @@ import {
 } from "../types/siteContent";
 
 type AdminStatus = { configured?: boolean; usesEnvKey?: boolean };
-type Tab = "home" | "events" | "eventPages" | "community" | "footer";
+type Tab = "home" | "events" | "eventPages" | "community" | "registrations" | "footer";
+type RegistrationRecord = {
+  id?: string;
+  fullName: string;
+  contact: string;
+  branchYear: string;
+  domain: string;
+  date: string;
+  source?: "luma" | "form";
+  eventId?: string;
+  eventTitle?: string;
+  registrationUrl?: string;
+  transactionId?: string;
+};
 
 const inputClass =
   "w-full rounded-xl border border-white/40 bg-white/15 px-4 py-3 text-sm text-white placeholder:text-white/70 outline-none transition focus:border-white focus:bg-white/25 focus:ring-2 focus:ring-white/40";
@@ -65,6 +78,9 @@ export function AdminDashboard() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [showKey, setShowKey] = useState(false);
+  const [resolvingLuma, setResolvingLuma] = useState(false);
+  const [registrations, setRegistrations] = useState<RegistrationRecord[]>([]);
+  const [loadingRegistrations, setLoadingRegistrations] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -97,6 +113,50 @@ export function AdminDashboard() {
     section: K,
     value: SiteContent[K],
   ) => setContent((prev) => ({ ...prev, [section]: value }));
+
+  const loadRegistrations = async (adminKey = key) => {
+    setLoadingRegistrations(true);
+    try {
+      const response = await fetch("/api/admin/registrations", {
+        headers: { "x-admin-key": adminKey },
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.error || "Could not load registrations.");
+      }
+      setRegistrations(Array.isArray(result.registrations) ? result.registrations : []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load registrations.");
+    } finally {
+      setLoadingRegistrations(false);
+    }
+  };
+
+  const resolveLumaEventId = async () => {
+    const url = (content.hero.registrationUrl || "").trim();
+    if (!url) {
+      setError("Paste a Luma event URL first (e.g. https://luma.com/event/evt-peXOS1ijIFIJ1ja).");
+      return;
+    }
+    setResolvingLuma(true);
+    setError("");
+    setMessage("");
+    try {
+      const response = await fetch(`/api/luma/resolve?url=${encodeURIComponent(url)}`, {
+        headers: { "x-admin-key": key },
+      });
+      const result = await response.json();
+      if (!response.ok || !result.eventId) {
+        throw new Error(result.error || "Could not resolve Luma Event ID.");
+      }
+      update("hero", { ...content.hero, lumaEventId: result.eventId });
+      setMessage(`Resolved Luma Event ID: ${result.eventId}. Click "Save & publish changes" to apply.`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not resolve Luma Event ID.");
+    } finally {
+      setResolvingLuma(false);
+    }
+  };
 
   
 
@@ -148,6 +208,7 @@ export function AdminDashboard() {
 
       setSelectedEventId(firstEvent?.id ?? "");
       setAuthorized(true);
+      void loadRegistrations(adminKey);
     } catch (e) {
       setError(
         e instanceof Error ? e.message : "Dashboard could not be loaded.",
@@ -494,6 +555,7 @@ const patchHighlightItem = (
     { id: "events", label: "Events & festivals" },
     { id: "eventPages", label: "Event Pages" },
     { id: "community", label: "Community & action" },
+    { id: "registrations", label: `Registrations (${registrations.length})` },
     { id: "footer", label: "Footer" },
   ];
   const updateImage = async (
@@ -637,6 +699,56 @@ const patchHighlightItem = (
                       </button>
                     </div>
                   )}
+                </div>
+                <div className="rounded-2xl border border-white/30 bg-white/10 p-4 space-y-4">
+                  <div>
+                    <h3 className="text-sm font-bold text-white">
+                      Embedded Luma Registration
+                    </h3>
+                    <p className="mt-1 text-xs text-white/85">
+                      When a Luma Event ID is configured, clicking &ldquo;Register for Event&rdquo; below the homepage poster opens the Luma form directly inside your website instead of redirecting away.
+                    </p>
+                  </div>
+                  <div>
+                    <label className={labelClass}>Luma Event Link (URL)</label>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <input
+                        className={inputClass}
+                        type="url"
+                        placeholder="https://luma.com/event/evt-peXOS1ijIFIJ1ja"
+                        value={content.hero.registrationUrl ?? ""}
+                        onChange={(e) =>
+                          update("hero", {
+                            ...content.hero,
+                            registrationUrl: e.target.value,
+                          })
+                        }
+                      />
+                      <button
+                        type="button"
+                        onClick={() => void resolveLumaEventId()}
+                        disabled={resolvingLuma}
+                        className={`whitespace-nowrap px-4 py-3 text-xs disabled:opacity-50 ${primaryBtn}`}
+                      >
+                        {resolvingLuma ? "Resolving…" : "Resolve Embed ID"}
+                      </button>
+                    </div>
+                  </div>
+                  <div>
+                    <label className={labelClass}>Luma Event ID</label>
+                    <input
+                      className={inputClass}
+                      type="text"
+                      placeholder="evt-peXOS1ijIFIJ1ja"
+                      value={content.hero.lumaEventId ?? ""}
+                      onChange={(e) =>
+                        update("hero", {
+                          ...content.hero,
+                          lumaEventId: e.target.value,
+                        })
+                      }
+                    />
+                  </div>
                 </div>
               </div>
             )}
@@ -1171,6 +1283,68 @@ const patchHighlightItem = (
                     </div>
                   </article>
                 ))}
+              </div>
+            )}
+            {tab === "registrations" && (
+              <div className="space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-xl font-bold text-white">
+                      Saved Registrations
+                    </h2>
+                    <p className="mt-1 text-sm text-white/90">
+                      Tracks Luma embed completions and fallback form submissions saved in <code className="rounded bg-white/15 px-1.5 py-0.5 text-xs">data/registrations.json</code>.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void loadRegistrations()}
+                    disabled={loadingRegistrations}
+                    className={`px-4 py-2.5 text-xs disabled:opacity-50 ${primaryBtn}`}
+                  >
+                    {loadingRegistrations ? "Refreshing…" : "Refresh list"}
+                  </button>
+                </div>
+                {registrations.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-white/40 p-6 text-center text-sm text-white/90">
+                    No registrations recorded yet.
+                  </p>
+                ) : (
+                  <div className="overflow-x-auto rounded-2xl border border-white/30 bg-white/10">
+                    <table className="w-full text-left text-xs text-white">
+                      <thead className="border-b border-white/25 bg-white/10 uppercase tracking-wider text-[10px]">
+                        <tr>
+                          <th className="px-4 py-3">Source</th>
+                          <th className="px-4 py-3">Event / Name</th>
+                          <th className="px-4 py-3">Contact / ID</th>
+                          <th className="px-4 py-3">Date</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/15">
+                        {registrations.map((entry, idx) => (
+                          <tr key={entry.id || `${entry.date}-${idx}`}>
+                            <td className="px-4 py-3 font-bold uppercase">
+                              {entry.source === "luma" ? "Luma" : "Form"}
+                            </td>
+                            <td className="px-4 py-3">
+                              {entry.source === "luma"
+                                ? entry.eventTitle || "Featured Event"
+                                : `${entry.fullName} (${entry.branchYear})`}
+                            </td>
+                            <td className="px-4 py-3 font-mono text-[11px] text-white/85">
+                              {entry.source === "luma"
+                                ? entry.transactionId || entry.eventId || "Confirmed"
+                                : entry.contact}
+                            </td>
+                            <td className="px-4 py-3 whitespace-nowrap text-white/85">
+                              {new Date(entry.date).toLocaleString()}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
             )}
             {tab === "footer" && (
