@@ -10,10 +10,51 @@ import { Navbar } from './components/Navbar';
 import { RegistrationModal, type RegistrationEventInfo } from './components/RegistrationModal';
 import { TeamSection } from './components/TeamSection';
 import { ThemeBackdrop } from './components/ThemeBackdrop';
+import { BrowserRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from './context/AuthContext';
 import { AuthPage } from './pages/AuthPage';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { EventDetailsPage } from './components/EventDetailsPage';
-export default function App() {
+import { EventDetailsRoute } from './pages/EventDetailsRoute';
+import { ProfilePage } from './pages/ProfilePage';
+
+function OAuthCallbackRoute() {
+  const navigate = useNavigate();
+  const { loading, profile, authError } = useAuth();
+
+  useEffect(() => {
+    if (loading) return;
+    if (profile) {
+      navigate('/profile', { replace: true });
+      return;
+    }
+    if (authError) {
+      navigate('/login', { replace: true });
+      return;
+    }
+    navigate('/login', { replace: true });
+  }, [authError, loading, navigate, profile]);
+
+  return (
+    <div className="min-h-screen bg-diyDark text-white flex items-center justify-center px-4">
+      <p className="text-sm text-slate-300">Completing sign-in…</p>
+    </div>
+  );
+}
+
+function AppContent() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { oauthCompleted, consumeOAuthCompleted } = useAuth();
+  const isHomeRoute = location.pathname === '/';
+  const pendingScrollRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!oauthCompleted) return;
+    consumeOAuthCompleted();
+    if (location.pathname !== '/profile') {
+      navigate('/profile', { replace: true });
+    }
+  }, [consumeOAuthCompleted, location.pathname, navigate, oauthCompleted]);
+
   useEffect(() => {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const socket = new WebSocket(`${protocol}//${window.location.host}/ws`);
@@ -145,13 +186,28 @@ const navigateView = useCallback((id: string) => {
 
   // Open the Login / Register page
   if (id === 'login') {
-    window.location.href = '/login';
+    navigate('/login');
+    return;
+  }
+
+  // Open the Student Profile page
+  if (id === 'profile') {
+    navigate('/profile');
     return;
   }
 
   if (id === 'play' || id === 'badges') {
     setGameScrollTarget(id);
+    if (!isHomeRoute) {
+      navigate('/');
+    }
     setGameOpen(true);
+    return;
+  }
+
+  if (!isHomeRoute) {
+    pendingScrollRef.current = id;
+    navigate('/');
     return;
   }
 
@@ -162,7 +218,20 @@ const navigateView = useCallback((id: string) => {
       target.scrollIntoView({ behavior, block: 'start' });
     });
   }
-}, []);
+}, [isHomeRoute, navigate]);
+
+  useEffect(() => {
+    if (!isHomeRoute || !pendingScrollRef.current) return;
+    const id = pendingScrollRef.current;
+    pendingScrollRef.current = null;
+    requestAnimationFrame(() => {
+      const target = document.getElementById(id);
+      if (target) {
+        const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+        target.scrollIntoView({ behavior, block: 'start' });
+      }
+    });
+  }, [isHomeRoute]);
 
 
   const openRegistrationModal = useCallback((eventInfo?: RegistrationEventInfo) => {
@@ -197,6 +266,7 @@ const navigateView = useCallback((id: string) => {
 
   // Scroll progress bar, cursor glow, 3D card depth, slide-ins, ripples, sparks
   useEffect(() => {
+    if (!isHomeRoute) return;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 
@@ -412,7 +482,7 @@ const navigateView = useCallback((id: string) => {
         card.removeEventListener('pointerleave', leave);
       });
     };
-  }, []);
+  }, [isHomeRoute]);
 
   // Swipe edge gesture & M / Escape keyboard shortcuts
   useEffect(() => {
@@ -511,21 +581,20 @@ const navigateView = useCallback((id: string) => {
     };
   }, [gameModalBlocked, gameOpen, menuOpen, regModalOpen, toastVisible]);
 
-  if (window.location.pathname === '/admin' || window.location.pathname === '/admin/') {
-    return <AdminDashboard />;
-  }
-if (window.location.pathname === '/login') {
   return (
-    <AuthPage
-      onBack={() => {
-        window.location.href = '/';
-      }}
-    />
-  );
-}
-  return (
-  <BrowserRouter>
     <Routes>
+      <Route path="/admin/*" element={<AdminDashboard />} />
+      <Route path="/login" element={<AuthPage onBack={() => navigate('/')} />} />
+      <Route path="/auth/callback" element={<OAuthCallbackRoute />} />
+      <Route
+        path="/profile"
+        element={<ProfilePage isLight={isLight} onToggleTheme={toggleTheme} />}
+      />
+      <Route
+        path="/events/:eventId"
+        element={<EventDetailsRoute />}
+      />
+
       <Route
         path="*"
         element={
@@ -565,9 +634,11 @@ if (window.location.pathname === '/login') {
         open={regModalOpen}
         toastVisible={toastVisible}
         event={registrationEvent}
+        isLight={isLight}
         onClose={() => setRegModalOpen(false)}
         onSuccess={showRegistrationToast}
         onDismissToast={dismissRegistrationToast}
+        onOpenLogin={() => navigate('/login')}
       />
 
       <GameLabOverlay
@@ -581,6 +652,13 @@ if (window.location.pathname === '/login') {
         }
       />
     </Routes>
-  </BrowserRouter>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AppContent />
+    </BrowserRouter>
   );
 }

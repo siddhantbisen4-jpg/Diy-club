@@ -50,6 +50,34 @@ interface RegistrationEntry {
   transactionId?: string;
 }
 
+type StudentDomain = 'tech' | 'creative' | 'eco' | 'events';
+
+interface StudentRecord {
+  id: string;
+  memberId: string;
+  email: string;
+  passwordHash: string;
+  fullName: string;
+  phone: string;
+  college: string;
+  branch: string;
+  academicYear: string;
+  domain: StudentDomain;
+  bio: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface StudentSessionRecord {
+  studentId: string;
+  email: string;
+}
+
+const VALID_STUDENT_DOMAINS = new Set<StudentDomain>(['tech', 'creative', 'eco', 'events']);
+const VALID_ACADEMIC_YEARS = new Set(['First Year', 'Second Year', 'Third Year', 'Final Year']);
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const STUDENT_COOKIE_NAME = 'diy_student_session';
+
 const VALID_GAMES = new Set<GameKey>(['spark', 'memory', 'reflex', 'builder']);
 
 function hashSecret(secret: string): string {
@@ -80,6 +108,8 @@ const sessions = new Map<string, SessionRecord>();
 const playerStates = new Map<string, Record<string, unknown>>();
 const scores: ScoreEntry[] = [];
 const registrations: RegistrationEntry[] = [];
+const students = new Map<string, StudentRecord>();
+const studentSessions = new Map<string, StudentSessionRecord>();
 let claimedAdminHash: string | null = null;
 
 interface FeaturedEvent {
@@ -102,6 +132,7 @@ const defaultFeaturedEvent: FeaturedEvent = {
 const featuredEventFile = path.resolve(__dirname, 'data', 'featured-event.json');
 const siteContentFile = path.resolve(__dirname, 'data', 'site-content.json');
 const registrationsFile = path.resolve(__dirname, 'data', 'registrations.json');
+const studentsFile = path.resolve(__dirname, 'data', 'students.json');
 const adminKeyFile = path.resolve(__dirname, 'data', 'admin-key.json');
 let featuredEvent: FeaturedEvent = { ...defaultFeaturedEvent };
 let siteContent: SiteContent = structuredClone(DEFAULT_SITE_CONTENT);
@@ -126,6 +157,93 @@ function isValidLumaEventId(raw: string): boolean {
 async function persistRegistrations() {
   await fs.mkdir(path.dirname(registrationsFile), { recursive: true });
   await fs.writeFile(registrationsFile, JSON.stringify(registrations, null, 2), 'utf8');
+}
+
+async function persistStudents() {
+  await fs.mkdir(path.dirname(studentsFile), { recursive: true });
+  await fs.writeFile(studentsFile, JSON.stringify([...students.values()], null, 2), 'utf8');
+}
+
+function toPublicStudentProfile(record: StudentRecord) {
+  return {
+    id: record.id,
+    memberId: record.memberId,
+    email: record.email,
+    fullName: record.fullName,
+    phone: record.phone,
+    college: record.college,
+    branch: record.branch,
+    academicYear: record.academicYear,
+    domain: record.domain,
+    bio: record.bio,
+    createdAt: record.createdAt,
+    updatedAt: record.updatedAt,
+  };
+}
+
+function parseCookieHeader(header: string | undefined): Record<string, string> {
+  const result: Record<string, string> = {};
+  if (!header) return result;
+  for (const part of header.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const key = part.slice(0, idx).trim();
+    const val = part.slice(idx + 1).trim();
+    if (key) result[key] = decodeURIComponent(val);
+  }
+  return result;
+}
+
+function getStudentAuthToken(req: Request): { token: string; viaCookie: boolean } | null {
+  const auth = req.headers.authorization;
+  if (auth && auth.startsWith('Bearer ')) {
+    const token = auth.slice(7).trim();
+    if (token) return { token, viaCookie: false };
+  }
+  const cookies = parseCookieHeader(req.headers.cookie);
+  const cookieToken = cookies[STUDENT_COOKIE_NAME];
+  if (cookieToken) return { token: cookieToken, viaCookie: true };
+  return null;
+}
+
+function isSameOriginRequest(req: Request): boolean {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  try {
+    const originHost = new URL(origin).host.toLowerCase();
+    const forwardedHost = typeof req.headers['x-forwarded-host'] === 'string'
+      ? req.headers['x-forwarded-host'].split(',')[0].trim().toLowerCase()
+      : '';
+    const host = (forwardedHost || req.headers.host || '').toLowerCase();
+    return Boolean(host && originHost === host);
+  } catch {
+    return false;
+  }
+}
+
+function setStudentCookie(res: Response, token: string) {
+  res.setHeader(
+    'Set-Cookie',
+    `${STUDENT_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; Max-Age=604800; HttpOnly; Secure; SameSite=None; Partitioned`,
+  );
+}
+
+function clearStudentCookie(res: Response) {
+  res.setHeader(
+    'Set-Cookie',
+    `${STUDENT_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=None; Partitioned`,
+  );
+}
+
+function getStudentFromRequest(req: Request, requireSameOriginForCookie = false): StudentRecord | null {
+  const auth = getStudentAuthToken(req);
+  if (!auth) return null;
+  if (auth.viaCookie && requireSameOriginForCookie && !isSameOriginRequest(req)) {
+    return null;
+  }
+  const session = studentSessions.get(auth.token);
+  if (!session) return null;
+  return students.get(session.email) ?? null;
 }
 
 function getSession(req: Request): SessionRecord | null {
@@ -174,6 +292,18 @@ async function startServer() {
     }
   } catch {
     // First run: no saved registrations yet.
+  }
+  try {
+    const savedStudents = JSON.parse(await fs.readFile(studentsFile, 'utf8')) as unknown;
+    if (Array.isArray(savedStudents)) {
+      for (const s of savedStudents as StudentRecord[]) {
+        if (s && typeof s.email === 'string' && typeof s.passwordHash === 'string') {
+          students.set(s.email.toLowerCase(), s);
+        }
+      }
+    }
+  } catch {
+    // First run: no saved student profiles yet.
   }
 
   async function persistSiteContent() {
@@ -296,6 +426,210 @@ async function startServer() {
     if (auth && auth.startsWith('Bearer ')) {
       sessions.delete(auth.slice(7).trim());
     }
+    res.json({ ok: true });
+  });
+
+  // Student account & profile routes (used seamlessly when Supabase is not configured)
+  app.post('/api/student/signup', async (req: Request, res: Response) => {
+    const body = req.body as {
+      fullName?: unknown;
+      email?: unknown;
+      password?: unknown;
+      phone?: unknown;
+      college?: unknown;
+      branch?: unknown;
+      academicYear?: unknown;
+      domain?: unknown;
+    } | undefined;
+
+    const fullName = typeof body?.fullName === 'string' ? body.fullName.trim() : '';
+    const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
+    const password = typeof body?.password === 'string' ? body.password : '';
+    const phone = typeof body?.phone === 'string' ? body.phone.trim() : '';
+    const college = typeof body?.college === 'string' ? body.college.trim() : '';
+    const branch = typeof body?.branch === 'string' ? body.branch.trim() : '';
+    const academicYear = typeof body?.academicYear === 'string' ? body.academicYear.trim() : '';
+    const rawDomain = typeof body?.domain === 'string' ? body.domain.trim() : 'tech';
+    const domain: StudentDomain = VALID_STUDENT_DOMAINS.has(rawDomain as StudentDomain)
+      ? (rawDomain as StudentDomain)
+      : 'tech';
+
+    if (!fullName || fullName.length > 100) {
+      res.status(400).json({ error: 'Please enter your full name (max 100 characters).' });
+      return;
+    }
+    if (!EMAIL_RE.test(email) || email.length > 160) {
+      res.status(400).json({ error: 'Please enter a valid email address.' });
+      return;
+    }
+    if (password.length < 6 || password.length > 128) {
+      res.status(400).json({ error: 'Password must be between 6 and 128 characters.' });
+      return;
+    }
+    if (!phone || phone.length > 30) {
+      res.status(400).json({ error: 'Please enter a valid phone number.' });
+      return;
+    }
+    if (!college || college.length > 160) {
+      res.status(400).json({ error: 'Please enter your college name.' });
+      return;
+    }
+    if (!branch || branch.length > 100) {
+      res.status(400).json({ error: 'Please enter your branch or department.' });
+      return;
+    }
+    if (!VALID_ACADEMIC_YEARS.has(academicYear)) {
+      res.status(400).json({ error: 'Please select a valid academic year.' });
+      return;
+    }
+    if (students.has(email)) {
+      res.status(409).json({ error: 'An account with this email already exists. Please log in.' });
+      return;
+    }
+
+    const now = new Date().toISOString();
+    const year = new Date().getFullYear();
+    const randomCode = crypto.randomBytes(3).toString('hex').toUpperCase();
+    const record: StudentRecord = {
+      id: crypto.randomUUID(),
+      memberId: `DIY-${year}-${randomCode}`,
+      email,
+      passwordHash: hashSecret(password),
+      fullName,
+      phone,
+      college,
+      branch,
+      academicYear,
+      domain,
+      bio: '',
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    students.set(email, record);
+    try {
+      await persistStudents();
+    } catch {
+      students.delete(email);
+      res.status(500).json({ error: 'Could not save your student profile on the server.' });
+      return;
+    }
+
+    const token = crypto.randomBytes(32).toString('hex');
+    studentSessions.set(token, { studentId: record.id, email: record.email });
+    setStudentCookie(res, token);
+    res.status(201).json({ token, profile: toPublicStudentProfile(record) });
+  });
+
+  app.post('/api/student/login', (req: Request, res: Response) => {
+    const body = req.body as { email?: unknown; password?: unknown } | undefined;
+    const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
+    const password = typeof body?.password === 'string' ? body.password : '';
+
+    const record = students.get(email);
+    if (!record || !verifySecret(password, record.passwordHash)) {
+      res.status(401).json({ error: 'Invalid email or password.' });
+      return;
+    }
+
+    const token = crypto.randomBytes(32).toString('hex');
+    studentSessions.set(token, { studentId: record.id, email: record.email });
+    setStudentCookie(res, token);
+    res.json({ token, profile: toPublicStudentProfile(record) });
+  });
+
+  app.get('/api/student/me', (req: Request, res: Response) => {
+    const record = getStudentFromRequest(req, false);
+    if (!record) {
+      res.status(401).json({ error: 'Not signed in.' });
+      return;
+    }
+    res.json({ profile: toPublicStudentProfile(record) });
+  });
+
+  app.put('/api/student/profile', async (req: Request, res: Response) => {
+    const record = getStudentFromRequest(req, true);
+    if (!record) {
+      res.status(401).json({ error: 'Please sign in to update your profile.' });
+      return;
+    }
+
+    const body = req.body as {
+      fullName?: unknown;
+      phone?: unknown;
+      college?: unknown;
+      branch?: unknown;
+      academicYear?: unknown;
+      domain?: unknown;
+      bio?: unknown;
+    } | undefined;
+
+    const fullName = typeof body?.fullName === 'string' ? body.fullName.trim() : record.fullName;
+    const phone = typeof body?.phone === 'string' ? body.phone.trim() : record.phone;
+    const college = typeof body?.college === 'string' ? body.college.trim() : record.college;
+    const branch = typeof body?.branch === 'string' ? body.branch.trim() : record.branch;
+    const academicYear = typeof body?.academicYear === 'string' ? body.academicYear.trim() : record.academicYear;
+    const rawDomain = typeof body?.domain === 'string' ? body.domain.trim() : record.domain;
+    const bio = typeof body?.bio === 'string' ? body.bio.trim() : record.bio;
+
+    if (!fullName || fullName.length > 100) {
+      res.status(400).json({ error: 'Full name is required (max 100 characters).' });
+      return;
+    }
+    if (!phone || phone.length > 30) {
+      res.status(400).json({ error: 'Phone number is required (max 30 characters).' });
+      return;
+    }
+    if (!college || college.length > 160) {
+      res.status(400).json({ error: 'College name is required (max 160 characters).' });
+      return;
+    }
+    if (!branch || branch.length > 100) {
+      res.status(400).json({ error: 'Branch is required (max 100 characters).' });
+      return;
+    }
+    if (!VALID_ACADEMIC_YEARS.has(academicYear)) {
+      res.status(400).json({ error: 'Select a valid academic year.' });
+      return;
+    }
+    if (!VALID_STUDENT_DOMAINS.has(rawDomain as StudentDomain)) {
+      res.status(400).json({ error: 'Select a valid DIY Club domain.' });
+      return;
+    }
+    if (bio.length > 400) {
+      res.status(400).json({ error: 'Bio must be 400 characters or fewer.' });
+      return;
+    }
+
+    const updated: StudentRecord = {
+      ...record,
+      fullName,
+      phone,
+      college,
+      branch,
+      academicYear,
+      domain: rawDomain as StudentDomain,
+      bio,
+      updatedAt: new Date().toISOString(),
+    };
+
+    students.set(record.email, updated);
+    try {
+      await persistStudents();
+    } catch {
+      students.set(record.email, record);
+      res.status(500).json({ error: 'Could not save profile changes.' });
+      return;
+    }
+    res.json({ ok: true, profile: toPublicStudentProfile(updated) });
+  });
+
+  app.post('/api/student/logout', (req: Request, res: Response) => {
+    const auth = getStudentAuthToken(req);
+    if (auth && (!auth.viaCookie || isSameOriginRequest(req))) {
+      studentSessions.delete(auth.token);
+    }
+    clearStudentCookie(res);
     res.json({ ok: true });
   });
 
