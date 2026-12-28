@@ -349,15 +349,31 @@ export function EventsSection() {
       const dt = autoLastTime ? Math.min(0.05, (now - autoLastTime) / 1000) : 0;
       autoLastTime = now;
 
+      // Live visibility check so auto-scroll starts immediately when the section is on screen
+      const sectionEl = sectionRef.current;
+      const inView = sectionEl
+        ? (() => {
+            const r = sectionEl.getBoundingClientRect();
+            return r.top < window.innerHeight && r.bottom > 0;
+          })()
+        : isSectionVisibleRef.current;
+
       const canAutoScroll =
-        !prefersReducedMotion &&
-        isSectionVisibleRef.current &&
+        inView &&
         isTabVisibleRef.current &&
         !hoveredRef.current &&
         now >= autoScrollPausedUntilRef.current;
 
       if (canAutoScroll && dt > 0) {
         if (window.innerWidth >= 768) {
+          // Re-measure if initial mount measured 0 before layout/CSS finished
+          if (maxTranslateRef.current <= 0 && railRef.current && viewportRef.current) {
+            maxTranslateRef.current = Math.max(
+              0,
+              railRef.current.scrollWidth - viewportRef.current.clientWidth,
+            );
+          }
+
           let next = targetProgressRef.current + AUTO_SCROLL_PROGRESS_PER_SEC * dt;
           if (next >= 1) next = 0;
           targetProgressRef.current = next;
