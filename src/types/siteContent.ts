@@ -2,6 +2,8 @@ export interface FeaturedEventContent {
   title: string;
   description: string;
   poster: string;
+  registrationUrl?: string;
+  lumaEventId?: string;
 }
 
 
@@ -349,6 +351,8 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     title: 'Innovate, Collaborate, and Elevate',
     description: 'Bridging engineering, technical skills, and creative physical arts through a student-run platform that encourages practical, hands-on projects, real-world problem-solving, and sustainable innovation.',
     poster: '',
+    registrationUrl: 'https://luma.com/event/evt-peXOS1ijIFIJ1ja',
+    lumaEventId: 'evt-peXOS1ijIFIJ1ja',
   },
   events: {
     eyebrow: 'EVENTS & FESTIVALS',

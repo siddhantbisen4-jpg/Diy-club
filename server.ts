@@ -37,11 +37,17 @@ interface ScoreEntry {
 }
 
 interface RegistrationEntry {
+  id?: string;
   fullName: string;
   contact: string;
   branchYear: string;
   domain: string;
   date: string;
+  source?: 'luma' | 'form';
+  eventId?: string;
+  eventTitle?: string;
+  registrationUrl?: string;
+  transactionId?: string;
 }
 
 const VALID_GAMES = new Set<GameKey>(['spark', 'memory', 'reflex', 'builder']);
@@ -80,6 +86,8 @@ interface FeaturedEvent {
   title: string;
   description: string;
   poster: string;
+  registrationUrl?: string;
+  lumaEventId?: string;
   updatedAt: string;
 }
 
@@ -87,13 +95,38 @@ const defaultFeaturedEvent: FeaturedEvent = {
   title: 'Innovate, Collaborate, and Elevate',
   description: 'Bridging engineering, technical skills, and creative physical arts through a student-run platform that encourages practical, hands-on projects, real-world problem-solving, and sustainable innovation.',
   poster: '',
+  registrationUrl: 'https://luma.com/event/evt-peXOS1ijIFIJ1ja',
+  lumaEventId: 'evt-peXOS1ijIFIJ1ja',
   updatedAt: '',
 };
 const featuredEventFile = path.resolve(__dirname, 'data', 'featured-event.json');
 const siteContentFile = path.resolve(__dirname, 'data', 'site-content.json');
+const registrationsFile = path.resolve(__dirname, 'data', 'registrations.json');
 const adminKeyFile = path.resolve(__dirname, 'data', 'admin-key.json');
 let featuredEvent: FeaturedEvent = { ...defaultFeaturedEvent };
 let siteContent: SiteContent = structuredClone(DEFAULT_SITE_CONTENT);
+
+const ALLOWED_LUMA_HOSTS = new Set(['luma.com', 'www.luma.com', 'lu.ma', 'www.lu.ma']);
+const LUMA_EVENT_ID_RE = /^evt-[A-Za-z0-9]{6,64}$/;
+
+function isValidLumaUrl(raw: string): boolean {
+  if (!raw) return true;
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === 'https:' && ALLOWED_LUMA_HOSTS.has(parsed.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+function isValidLumaEventId(raw: string): boolean {
+  return !raw || LUMA_EVENT_ID_RE.test(raw);
+}
+
+async function persistRegistrations() {
+  await fs.mkdir(path.dirname(registrationsFile), { recursive: true });
+  await fs.writeFile(registrationsFile, JSON.stringify(registrations, null, 2), 'utf8');
+}
 
 function getSession(req: Request): SessionRecord | null {
   const auth = req.headers.authorization;
@@ -123,10 +156,24 @@ async function startServer() {
     try {
       const savedEvent = JSON.parse(await fs.readFile(featuredEventFile, 'utf8')) as Partial<FeaturedEvent>;
       featuredEvent = { ...defaultFeaturedEvent, ...savedEvent };
-      siteContent.hero = { title: featuredEvent.title, description: featuredEvent.description, poster: featuredEvent.poster };
+      siteContent.hero = {
+        title: featuredEvent.title,
+        description: featuredEvent.description,
+        poster: featuredEvent.poster,
+        registrationUrl: featuredEvent.registrationUrl ?? DEFAULT_SITE_CONTENT.hero.registrationUrl,
+        lumaEventId: featuredEvent.lumaEventId ?? DEFAULT_SITE_CONTENT.hero.lumaEventId,
+      };
     } catch {
       // First run: use built-in content until an admin publishes changes.
     }
+  }
+  try {
+    const savedRegistrations = JSON.parse(await fs.readFile(registrationsFile, 'utf8')) as unknown;
+    if (Array.isArray(savedRegistrations)) {
+      registrations.push(...(savedRegistrations as RegistrationEntry[]));
+    }
+  } catch {
+    // First run: no saved registrations yet.
   }
 
   async function persistSiteContent() {
@@ -298,32 +345,101 @@ async function startServer() {
     res.status(201).json({ ok: true, entry });
   });
 
-  app.post('/api/register', (req: Request, res: Response) => {
+  app.post('/api/register', async (req: Request, res: Response) => {
     const body = req.body as {
       fullName?: unknown;
       contact?: unknown;
       branchYear?: unknown;
       domain?: unknown;
+      source?: unknown;
+      eventId?: unknown;
+      eventTitle?: unknown;
+      registrationUrl?: unknown;
+      transactionId?: unknown;
     } | undefined;
+
+    const source = body?.source === 'luma' ? 'luma' : 'form';
     const fullName = typeof body?.fullName === 'string' ? body.fullName.trim() : '';
     const contact = typeof body?.contact === 'string' ? body.contact.trim() : '';
     const branchYear = typeof body?.branchYear === 'string' ? body.branchYear.trim() : '';
     const domain = typeof body?.domain === 'string' ? body.domain.trim() : 'tech';
+    const eventId = typeof body?.eventId === 'string' ? body.eventId.trim() : '';
+    const eventTitle = typeof body?.eventTitle === 'string' ? body.eventTitle.trim() : '';
+    const registrationUrl = typeof body?.registrationUrl === 'string' ? body.registrationUrl.trim() : '';
+    const transactionId = typeof body?.transactionId === 'string' ? body.transactionId.trim() : '';
 
-    if (!fullName || !contact || !branchYear) {
+    if (source === 'form' && (!fullName || !contact || !branchYear)) {
       res.status(400).json({ error: 'Please complete all required registration fields' });
+      return;
+    }
+    if (eventId && !isValidLumaEventId(eventId)) {
+      res.status(400).json({ error: 'Invalid event identifier' });
+      return;
+    }
+    if (registrationUrl && !isValidLumaUrl(registrationUrl)) {
+      res.status(400).json({ error: 'Invalid Luma registration URL' });
       return;
     }
 
     const entry: RegistrationEntry = {
-      fullName: fullName.slice(0, 120),
-      contact: contact.slice(0, 120),
-      branchYear: branchYear.slice(0, 120),
+      id: crypto.randomUUID(),
+      fullName: (fullName || (source === 'luma' ? 'Luma Attendee' : '')).slice(0, 120),
+      contact: (contact || (source === 'luma' ? 'Collected on Luma' : '')).slice(0, 120),
+      branchYear: (branchYear || (source === 'luma' ? 'N/A' : '')).slice(0, 120),
       domain: domain.slice(0, 40),
       date: new Date().toISOString(),
+      source,
+      eventId: eventId.slice(0, 64) || undefined,
+      eventTitle: eventTitle.slice(0, 140) || undefined,
+      registrationUrl: registrationUrl.slice(0, 300) || undefined,
+      transactionId: transactionId.slice(0, 120) || undefined,
     };
+
     registrations.push(entry);
-    res.status(201).json({ ok: true });
+    try {
+      await persistRegistrations();
+    } catch {
+      // Keep the registration in memory if the filesystem write fails.
+    }
+    broadcast({ type: 'registration-created', count: registrations.length });
+    res.status(201).json({ ok: true, id: entry.id });
+  });
+
+  app.get('/api/luma/resolve', async (req: Request, res: Response) => {
+    if (!isAdminRequest(req)) {
+      res.status(401).json({ error: 'Invalid or missing admin key' });
+      return;
+    }
+    const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
+    if (!rawUrl || !isValidLumaUrl(rawUrl)) {
+      res.status(400).json({ error: 'Enter a valid HTTPS luma.com or lu.ma event URL.' });
+      return;
+    }
+    try {
+      const target = new URL(rawUrl);
+      const response = await fetch(target.toString(), {
+        headers: { 'User-Agent': 'DIYClubGHRCEM/1.0' },
+        redirect: 'follow',
+      });
+      if (!response.ok) {
+        res.status(404).json({ error: 'Could not reach that Luma event page.' });
+        return;
+      }
+      const html = await response.text();
+      const match = html.match(/evt-[A-Za-z0-9]{6,64}/);
+      if (!match) {
+        res.status(404).json({ error: 'Could not find a Luma Event ID on that page.' });
+        return;
+      }
+      const eventId = match[0];
+      res.json({
+        ok: true,
+        eventId,
+        embedUrl: `https://luma.com/embed/event/${eventId}/simple`,
+      });
+    } catch {
+      res.status(502).json({ error: 'Failed to resolve Luma event ID.' });
+    }
   });
 
   app.get('/api/admin/status', (_req: Request, res: Response) => {
@@ -401,9 +517,20 @@ async function startServer() {
     if (imageValues.some((value) => typeof value !== 'string' || (value && value.length > 5_600_000) || (value && !value.startsWith('data:image/png;base64,') && !value.startsWith('data:image/jpeg;base64,') && !value.startsWith('data:image/webp;base64,') && !/^https:\/\//i.test(value)))) { res.status(400).json({ error: 'Use PNG, JPG, or WEBP uploads, or a secure HTTPS image URL. Each upload must be smaller than 4 MB.' }); return; }
     if (candidate.events.items.some((item) => !item.id || typeof item.title !== 'string' || typeof item.description !== 'string' || (item.published && (!item.title.trim() || !item.description.trim())))) { res.status(400).json({ error: 'Every published event needs a title and description.' }); return; }
     if (candidate.community.cards.some((card) => !card.id || typeof card.title !== 'string' || typeof card.description !== 'string' || typeof card.buttonLabel !== 'string' || typeof card.url !== 'string' || (card.url && !/^https:\/\//i.test(card.url)))) { res.status(400).json({ error: 'Community/action links must use HTTPS URLs.' }); return; }
+    const heroRegUrl = typeof candidate.hero.registrationUrl === 'string' ? candidate.hero.registrationUrl.trim() : '';
+    const heroLumaId = typeof candidate.hero.lumaEventId === 'string' ? candidate.hero.lumaEventId.trim() : '';
+    if (!isValidLumaUrl(heroRegUrl)) { res.status(400).json({ error: 'Featured event registration URL must be a valid HTTPS luma.com or lu.ma link.' }); return; }
+    if (!isValidLumaEventId(heroLumaId)) { res.status(400).json({ error: 'Luma Event ID must look like evt-XXXXXXXXXXXX.' }); return; }
+    candidate.hero.registrationUrl = heroRegUrl;
+    candidate.hero.lumaEventId = heroLumaId;
     siteContent = candidate;
     try { await persistSiteContent(); broadcast({ type: 'site-content-updated' }); res.json({ ok: true, content: siteContent }); }
     catch { res.status(500).json({ error: 'Could not save website content on the server.' }); }
+  });
+
+  app.get('/api/admin/registrations', (req: Request, res: Response) => {
+    if (!isAdminRequest(req)) { res.status(401).json({ error: 'Invalid or missing admin key' }); return; }
+    res.json({ registrations: [...registrations].reverse() });
   });
 
   app.get('/api/admin/overview', (req: Request, res: Response) => {
@@ -454,10 +581,12 @@ async function startServer() {
       return;
     }
 
-    const body = req.body as { title?: unknown; description?: unknown; poster?: unknown };
+    const body = req.body as { title?: unknown; description?: unknown; poster?: unknown; registrationUrl?: unknown; lumaEventId?: unknown };
     const title = typeof body?.title === 'string' ? body.title.trim() : '';
     const description = typeof body?.description === 'string' ? body.description.trim() : '';
     const poster = typeof body?.poster === 'string' ? body.poster : '';
+    const registrationUrl = typeof body?.registrationUrl === 'string' ? body.registrationUrl.trim() : siteContent.hero.registrationUrl ?? '';
+    const lumaEventId = typeof body?.lumaEventId === 'string' ? body.lumaEventId.trim() : siteContent.hero.lumaEventId ?? '';
     if (!title || title.length > 120) {
       res.status(400).json({ error: 'Event title is required and must be 120 characters or fewer.' });
       return;
@@ -470,11 +599,20 @@ async function startServer() {
       res.status(400).json({ error: 'Upload a PNG, JPG, or WEBP poster smaller than 5 MB.' });
       return;
     }
+    if (!isValidLumaUrl(registrationUrl)) {
+      res.status(400).json({ error: 'Registration URL must be a valid HTTPS luma.com or lu.ma link.' });
+      return;
+    }
+    if (!isValidLumaEventId(lumaEventId)) {
+      res.status(400).json({ error: 'Luma Event ID must look like evt-XXXXXXXXXXXX.' });
+      return;
+    }
 
-    siteContent.hero = { title, description, poster };
-    featuredEvent = { title, description, poster, updatedAt: new Date().toISOString() };
+    siteContent.hero = { title, description, poster, registrationUrl, lumaEventId };
+    featuredEvent = { title, description, poster, registrationUrl, lumaEventId, updatedAt: new Date().toISOString() };
     try {
       await persistSiteContent();
+      broadcast({ type: 'site-content-updated' });
       res.json({ ok: true, event: featuredEvent });
     } catch {
       res.status(500).json({ error: 'Could not save the featured event on the server.' });

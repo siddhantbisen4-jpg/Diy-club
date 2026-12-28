@@ -7,7 +7,7 @@ import { Footer } from './components/Footer';
 import { GameLabOverlay } from './components/GameLabOverlay';
 import { HeroSection } from './components/HeroSection';
 import { Navbar } from './components/Navbar';
-import { RegistrationModal } from './components/RegistrationModal';
+import { RegistrationModal, type RegistrationEventInfo } from './components/RegistrationModal';
 import { TeamSection } from './components/TeamSection';
 import { ThemeBackdrop } from './components/ThemeBackdrop';
 import { AuthPage } from './pages/AuthPage';
@@ -54,6 +54,11 @@ export default function App() {
   });
   const [menuOpen, setMenuOpen] = useState(false);
   const [regModalOpen, setRegModalOpen] = useState(false);
+  const [registrationEvent, setRegistrationEvent] = useState<RegistrationEventInfo>({
+    title: 'Innovate, Collaborate, and Elevate',
+    registrationUrl: 'https://luma.com/event/evt-peXOS1ijIFIJ1ja',
+    lumaEventId: 'evt-peXOS1ijIFIJ1ja',
+  });
   const [toastVisible, setToastVisible] = useState(false);
   const [gameOpen, setGameOpen] = useState(false);
   const [gameScrollTarget, setGameScrollTarget] = useState<'play' | 'badges'>('play');
@@ -92,12 +97,36 @@ export default function App() {
 
   useEffect(() => {
     document.body.classList.toggle('diy-game-open', gameOpen);
-    if (menuOpen || gameOpen) {
+    if (menuOpen || gameOpen || regModalOpen || toastVisible) {
       document.body.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = '';
     }
-  }, [menuOpen, gameOpen]);
+  }, [menuOpen, gameOpen, regModalOpen, toastVisible]);
+
+  useEffect(() => {
+    let active = true;
+    const applyFeatured = (data: { title?: string; registrationUrl?: string; lumaEventId?: string } | null) => {
+      if (!active || !data) return;
+      setRegistrationEvent({
+        title: data.title || 'DIY Club Featured Event',
+        registrationUrl: data.registrationUrl ?? '',
+        lumaEventId: data.lumaEventId ?? '',
+      });
+    };
+    const handleUpdate = (e: Event) => {
+      applyFeatured((e as CustomEvent<{ title?: string; registrationUrl?: string; lumaEventId?: string }>).detail);
+    };
+    window.addEventListener('diy-featured-event-updated', handleUpdate);
+    fetch('/api/featured-event')
+      .then((res) => (res.ok ? res.json() : null))
+      .then(applyFeatured)
+      .catch(() => undefined);
+    return () => {
+      active = false;
+      window.removeEventListener('diy-featured-event-updated', handleUpdate);
+    };
+  }, []);
 
   const toggleTheme = useCallback(() => {
     setIsLight((prev) => {
@@ -137,12 +166,34 @@ const navigateView = useCallback((id: string) => {
 }, []);
 
 
-  const showRegistrationToast = useCallback(() => {
-    setToastVisible(true);
+  const openRegistrationModal = useCallback((eventInfo?: RegistrationEventInfo) => {
+    if (eventInfo) {
+      setRegistrationEvent((prev) => ({
+        ...prev,
+        ...eventInfo,
+      }));
+    }
+    setRegModalOpen(true);
+  }, []);
+
+  const showRegistrationToast = useCallback((eventTitle?: string) => {
+    if (eventTitle) {
+      setRegistrationEvent((prev) => ({ ...prev, title: eventTitle }));
+    }
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = setTimeout(() => {
-      setToastVisible(false);
-    }, 4000);
+    setToastVisible(true);
+    const homeEl = document.getElementById('home');
+    if (homeEl) {
+      const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+      requestAnimationFrame(() => {
+        homeEl.scrollIntoView({ behavior, block: 'start' });
+      });
+    }
+  }, []);
+
+  const dismissRegistrationToast = useCallback(() => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToastVisible(false);
   }, []);
 
   // Scroll progress bar, cursor glow, 3D card depth, slide-ins, ripples, sparks
@@ -368,7 +419,7 @@ const navigateView = useCallback((id: string) => {
   useEffect(() => {
     const drawer = document.getElementById('diySettingsDrawer');
     const zone = () => Math.min(90, Math.max(56, window.innerWidth * 0.15));
-    const blocked = () => gameOpen || regModalOpen || gameModalBlocked;
+    const blocked = () => gameOpen || regModalOpen || toastVisible || gameModalBlocked;
 
     let sx = 0;
     let sy = 0;
@@ -426,7 +477,8 @@ const navigateView = useCallback((id: string) => {
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (gameOpen) setGameOpen(false);
+        if (toastVisible) setToastVisible(false);
+        else if (gameOpen) setGameOpen(false);
         else if (regModalOpen) setRegModalOpen(false);
         else setMenuOpen(false);
         return;
@@ -458,7 +510,7 @@ const navigateView = useCallback((id: string) => {
       document.removeEventListener('mouseup', clearMode);
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [gameModalBlocked, gameOpen, menuOpen, regModalOpen]);
+  }, [gameModalBlocked, gameOpen, menuOpen, regModalOpen, toastVisible]);
 
   if (window.location.pathname === '/admin' || window.location.pathname === '/admin/') {
     return <AdminDashboard />;
@@ -495,31 +547,33 @@ if (window.location.pathname === '/login') {
         menuOpen={menuOpen}
         onOpenMenu={() => setMenuOpen(true)}
         onCloseMenu={() => setMenuOpen(false)}
-        onOpenModal={() => setRegModalOpen(true)}
+        onOpenModal={() => openRegistrationModal()}
         onNavigateView={navigateView}
       />
 
       <main className="depth-scene">
         <HeroSection
-          onOpenModal={() => setRegModalOpen(true)}
+          onOpenModal={openRegistrationModal}
           onNavigateView={navigateView}
         />
         <EventsSection />
         <AboutSection />
         <TeamSection />
-        <ConnectSection onOpenModal={() => setRegModalOpen(true)} />
+        <ConnectSection onOpenModal={() => openRegistrationModal()} />
       </main>
 
       <Footer
-        onOpenModal={() => setRegModalOpen(true)}
+        onOpenModal={() => openRegistrationModal()}
         onNavigateView={navigateView}
       />
 
       <RegistrationModal
         open={regModalOpen}
         toastVisible={toastVisible}
+        event={registrationEvent}
         onClose={() => setRegModalOpen(false)}
         onSuccess={showRegistrationToast}
+        onDismissToast={dismissRegistrationToast}
       />
 
       <GameLabOverlay

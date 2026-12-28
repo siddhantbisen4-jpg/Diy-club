@@ -2,7 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Rocket } from "lucide-react";
 
 interface HeroSectionProps {
-  onOpenModal: () => void;
+  onOpenModal: (event?: {
+    title?: string;
+    registrationUrl?: string;
+    lumaEventId?: string;
+  }) => void;
   onNavigateView: (viewId: string) => void;
 }
 
@@ -19,6 +23,8 @@ export function HeroSection({ onOpenModal, onNavigateView }: HeroSectionProps) {
     description:
       "Bridging engineering, technical skills, and creative physical arts through a student-run platform that encourages practical, hands-on projects, real-world problem-solving, and sustainable innovation.",
     poster: "",
+    registrationUrl: "https://luma.com/event/evt-peXOS1ijIFIJ1ja",
+    lumaEventId: "evt-peXOS1ijIFIJ1ja",
   });
 
   // Featured Event Data
@@ -26,13 +32,21 @@ export function HeroSection({ onOpenModal, onNavigateView }: HeroSectionProps) {
     let active = true;
 
     const applyEvent = (
-      event: { title?: string; description?: string; poster?: string } | null,
+      event: {
+        title?: string;
+        description?: string;
+        poster?: string;
+        registrationUrl?: string;
+        lumaEventId?: string;
+      } | null,
     ) => {
       if (active && event?.title && event?.description) {
         setFeaturedEvent({
           title: event.title,
           description: event.description,
           poster: event.poster || "",
+          registrationUrl: event.registrationUrl ?? "",
+          lumaEventId: event.lumaEventId ?? "",
         });
       }
     };
@@ -44,6 +58,8 @@ export function HeroSection({ onOpenModal, onNavigateView }: HeroSectionProps) {
             title?: string;
             description?: string;
             poster?: string;
+            registrationUrl?: string;
+            lumaEventId?: string;
           }>
         ).detail,
       );
@@ -725,7 +741,15 @@ export function HeroSection({ onOpenModal, onNavigateView }: HeroSectionProps) {
         <div className="flex flex-wrap items-center justify-center gap-3.5 mt-8">
           <button
             type="button"
-            onClick={onOpenModal}
+            data-luma-action="checkout"
+            data-luma-event-id={featuredEvent.lumaEventId || undefined}
+            onClick={() =>
+              onOpenModal({
+                title: featuredEvent.title,
+                registrationUrl: featuredEvent.registrationUrl,
+                lumaEventId: featuredEvent.lumaEventId,
+              })
+            }
             className="px-6 py-3 rounded-xl bg-accentCyan text-black font-bold text-sm hover:bg-cyan-300 transition-all flex items-center gap-2 shadow-lg shadow-cyan-500/20 cursor-pointer"
           >
             <Rocket className="w-4 h-4" />
