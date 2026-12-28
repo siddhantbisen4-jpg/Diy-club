@@ -14,6 +14,8 @@ import {
 import { PastEventTile } from './PastEventTile';
 
 const STAGGER_DELAY_MS = 450;
+const AUTO_SCROLL_RESUME_DELAY_MS = 1000;
+const AUTO_SCROLL_PROGRESS_PER_SEC = 0.019; // gentle full-timeline glide
 
 // Coordinated color cycle matching the light-theme DIY tape/confetti palette
 // (In dark mode, CSS keeps everything unified in the cyan/teal circuit-board palette.)
@@ -39,6 +41,7 @@ export function EventsSection() {
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const railRef = useRef<HTMLDivElement | null>(null);
   const progressRef = useRef<HTMLDivElement | null>(null);
+  const progressGlowRef = useRef<HTMLDivElement | null>(null);
 
   // Refs for buttery 60-120fps scroll animation WITHOUT React re-renders
   const targetProgressRef = useRef(0);
@@ -46,6 +49,10 @@ export function EventsSection() {
   const maxTranslateRef = useRef(0);
   const scrollableRef = useRef(1);
   const rafIdRef = useRef(0);
+  const hoveredRef = useRef(false);
+  const autoScrollPausedUntilRef = useRef(0);
+  const isSectionVisibleRef = useRef(false);
+  const isTabVisibleRef = useRef(true);
 
   const [siteEvents, setSiteEvents] = useState<SiteContent['events']>(
     DEFAULT_SITE_CONTENT.events,
@@ -59,6 +66,23 @@ export function EventsSection() {
     typeof document !== 'undefined' ? document.visibilityState === 'visible' : true,
   );
   const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(false);
+
+  // Mirror state into refs so the auto-scroll loop never restarts or re-renders unnecessarily
+  useEffect(() => {
+    const isHovering = hoveredEventId !== null;
+    if (hoveredRef.current && !isHovering) {
+      autoScrollPausedUntilRef.current = performance.now() + AUTO_SCROLL_RESUME_DELAY_MS;
+    }
+    hoveredRef.current = isHovering;
+  }, [hoveredEventId]);
+
+  useEffect(() => {
+    isSectionVisibleRef.current = isSectionVisible;
+  }, [isSectionVisible]);
+
+  useEffect(() => {
+    isTabVisibleRef.current = isTabVisible;
+  }, [isTabVisible]);
 
   // Load CMS event items so real uploaded photos/galleries merge into matching tiles
   useEffect(() => {
@@ -191,7 +215,11 @@ export function EventsSection() {
       }
       if (progressEl) {
         const revealPct = Math.max(4, progress * 100);
-        progressEl.style.transform = `translate3d(-${(100 - revealPct).toFixed(3)}%, 0, 0)`;
+        const transformValue = `translate3d(-${(100 - revealPct).toFixed(3)}%, 0, 0)`;
+        progressEl.style.transform = transformValue;
+        if (progressGlowRef.current) {
+          progressGlowRef.current.style.transform = transformValue;
+        }
       }
 
       // Only flip React booleans when actually crossing edge thresholds
@@ -259,6 +287,8 @@ export function EventsSection() {
       const track = scrollTrackRef.current;
       if (!track || window.innerWidth < 768) return;
 
+      autoScrollPausedUntilRef.current = performance.now() + AUTO_SCROLL_RESUME_DELAY_MS;
+
       const rect = track.getBoundingClientRect();
       targetProgressRef.current = Math.min(
         1,
@@ -290,7 +320,11 @@ export function EventsSection() {
 
       if (progressEl) {
         const revealPct = Math.max(6, progress * 100);
-        progressEl.style.transform = `translate3d(-${(100 - revealPct).toFixed(2)}%, 0, 0)`;
+        const transformValue = `translate3d(-${(100 - revealPct).toFixed(2)}%, 0, 0)`;
+        progressEl.style.transform = transformValue;
+        if (progressGlowRef.current) {
+          progressGlowRef.current.style.transform = transformValue;
+        }
       }
 
       const leadingIndex = Math.min(
@@ -303,25 +337,83 @@ export function EventsSection() {
       }
     };
 
+    const pauseOnUserInput = () => {
+      autoScrollPausedUntilRef.current = performance.now() + AUTO_SCROLL_RESUME_DELAY_MS;
+    };
+
+    let autoRafId = 0;
+    let autoLastTime = 0;
+    let mobileScrollAccum = 0;
+
+    const autoTick = (now: number) => {
+      const dt = autoLastTime ? Math.min(0.05, (now - autoLastTime) / 1000) : 0;
+      autoLastTime = now;
+
+      const canAutoScroll =
+        !prefersReducedMotion &&
+        isSectionVisibleRef.current &&
+        isTabVisibleRef.current &&
+        !hoveredRef.current &&
+        now >= autoScrollPausedUntilRef.current;
+
+      if (canAutoScroll && dt > 0) {
+        if (window.innerWidth >= 768) {
+          let next = targetProgressRef.current + AUTO_SCROLL_PROGRESS_PER_SEC * dt;
+          if (next >= 1) next = 0;
+          targetProgressRef.current = next;
+          currentProgressRef.current = next;
+          applyVisuals(next);
+        } else {
+          const viewport = viewportRef.current;
+          if (viewport) {
+            const maxScroll = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
+            if (maxScroll > 0) {
+              mobileScrollAccum += 36 * dt;
+              if (mobileScrollAccum >= 1) {
+                const step = Math.floor(mobileScrollAccum);
+                mobileScrollAccum -= step;
+                const nextLeft = viewport.scrollLeft + step;
+                viewport.scrollLeft = nextLeft >= maxScroll - 2 ? 0 : nextLeft;
+              }
+            }
+          }
+        }
+      }
+
+      autoRafId = window.requestAnimationFrame(autoTick);
+    };
+
+    autoRafId = window.requestAnimationFrame(autoTick);
+
     const viewport = viewportRef.current;
     window.addEventListener('scroll', updateTarget, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
     viewport?.addEventListener('scroll', updateMobileScroll, { passive: true });
+    viewport?.addEventListener('touchstart', pauseOnUserInput, { passive: true });
+    viewport?.addEventListener('pointerdown', pauseOnUserInput, { passive: true });
+    viewport?.addEventListener('wheel', pauseOnUserInput, { passive: true });
 
     return () => {
       if (rafIdRef.current) {
         window.cancelAnimationFrame(rafIdRef.current);
         rafIdRef.current = 0;
       }
+      if (autoRafId) {
+        window.cancelAnimationFrame(autoRafId);
+      }
       window.removeEventListener('scroll', updateTarget);
       window.removeEventListener('resize', onResize);
       viewport?.removeEventListener('scroll', updateMobileScroll);
+      viewport?.removeEventListener('touchstart', pauseOnUserInput);
+      viewport?.removeEventListener('pointerdown', pauseOnUserInput);
+      viewport?.removeEventListener('wheel', pauseOnUserInput);
     };
   }, [allEvents, prefersReducedMotion]);
 
   // Smoothly scroll vertical track to a specific card index
   const scrollToEventIndex = useCallback(
     (eventIndex: number) => {
+      autoScrollPausedUntilRef.current = performance.now() + AUTO_SCROLL_RESUME_DELAY_MS;
       const track = scrollTrackRef.current;
       if (!track || typeof window === 'undefined') return;
 
@@ -412,17 +504,27 @@ export function EventsSection() {
 
             {/* Single continuous horizontal timeline containing ALL years */}
             <div className="past-events-stage relative">
-              {/* Full-bleed thick pipe-like timeline line (visible on BOTH desktop & mobile) */}
+              {/* Full-bleed thick pipe-like timeline line with flat color-matched glowing edge */}
               <div
                 aria-hidden="true"
-                className="past-event-timeline-line-wrap pointer-events-none absolute left-1/2 -translate-x-1/2 w-screen h-[8px] md:h-[10px] overflow-hidden z-0 bottom-[4.375rem] hidden md:block"
+                className="past-event-timeline-line-wrap pointer-events-none absolute left-1/2 -translate-x-1/2 w-screen h-[8px] md:h-[10px] z-0 bottom-[4.375rem] hidden md:block"
               >
-                <div className="past-event-timeline-line w-full h-full" />
-                <div
-                  ref={progressRef}
-                  className="past-event-timeline-progress absolute inset-0 w-full h-full will-change-transform"
-                  style={{ transform: 'translate3d(-96%, 0, 0)' }}
-                />
+                {/* Unclipped color-matched ambient glow following the exact line gradient */}
+                <div className="past-event-timeline-glow-clip absolute -inset-y-2 inset-x-0 overflow-hidden pointer-events-none">
+                  <div
+                    ref={progressGlowRef}
+                    className="past-event-timeline-progress-glow absolute inset-y-2 inset-x-0 will-change-transform"
+                    style={{ transform: 'translate3d(-96%, 0, 0)' }}
+                  />
+                </div>
+                <div className="relative w-full h-full overflow-hidden">
+                  <div className="past-event-timeline-line w-full h-full" />
+                  <div
+                    ref={progressRef}
+                    className="past-event-timeline-progress absolute inset-0 w-full h-full will-change-transform"
+                    style={{ transform: 'translate3d(-96%, 0, 0)' }}
+                  />
+                </div>
               </div>
 
               {/* Subtle edge arrows to step along the continuous timeline */}
@@ -465,7 +567,7 @@ export function EventsSection() {
               {/* Scrollable viewport */}
               <div
                 ref={viewportRef}
-                className="past-events-row relative z-10 overflow-x-auto md:overflow-x-hidden snap-x snap-mandatory md:snap-none pt-4 pb-2 px-2 md:px-1"
+                className="past-events-row relative z-10 overflow-x-auto md:overflow-x-hidden pt-4 pb-2 px-2 md:px-1"
               >
                 <div
                   ref={railRef}
