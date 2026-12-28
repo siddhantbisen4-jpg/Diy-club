@@ -6272,3 +6272,8 @@ body.diy-light .event-gallery-number {
     animation: none;
   }
 }
+
+/* Meet the Minds Behind DIY — domain logos adapt cleanly to light theme */
+body.diy-light .domain-logo-img {
+  filter: invert(1) hue-rotate(180deg) brightness(1.06) contrast(1.05);
+}
