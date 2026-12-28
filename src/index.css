@@ -1259,15 +1259,10 @@ header.fixed {
 header.fixed nav {
   pointer-events: auto;
 }
-@media (max-width: 1060px) {
-  header.fixed {
-    padding-right: 4.5rem;
-  }
-}
-@media (max-width: 400px) {
+@media (max-width: 420px) {
   header.fixed nav {
     padding-left: 0.75rem;
-    padding-right: 0.5rem;
+    padding-right: 0.75rem;
   }
   header.fixed nav a > div span {
     white-space: nowrap;
@@ -1277,13 +1272,6 @@ header.fixed nav {
   }
   header.fixed nav a svg {
     height: 2rem;
-  }
-  header.fixed nav button {
-    padding-left: 0.7rem;
-    padding-right: 0.7rem;
-  }
-  header.fixed nav button svg {
-    display: none;
   }
 }
 
@@ -1337,6 +1325,11 @@ body.diy-light .diy-menu-btn:focus-visible {
 body.diy-game-open .diy-menu-btn {
   visibility: hidden;
   pointer-events: none;
+}
+@media (max-width: 1279px) {
+  .diy-menu-btn {
+    display: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .diy-menu-btn {
@@ -2178,9 +2171,9 @@ body.diy-game-open .diy-theme-btn {
   visibility: hidden;
   pointer-events: none;
 }
-@media (max-width: 1380px) {
-  header.fixed {
-    padding-right: 8rem;
+@media (max-width: 1279px) {
+  .diy-theme-btn {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -3234,7 +3227,6 @@ body.diy-app-mode main.depth-scene > #events {
   z-index: 20 !important;
   visibility: visible !important;
   opacity: 1 !important;
-  overflow: visible !important;
 }
 body.diy-app-mode main.depth-scene > #events .events-gallery-card {
   visibility: visible !important;
