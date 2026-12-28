@@ -13,7 +13,6 @@ import { ThemeBackdrop } from './components/ThemeBackdrop';
 import { AuthPage } from './pages/AuthPage';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { EventDetailsPage } from './components/EventDetailsPage';
-import { EventDetailsRoute } from './pages/EventDetailsRoute';
 export default function App() {
   useEffect(() => {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -527,11 +526,6 @@ if (window.location.pathname === '/login') {
   return (
   <BrowserRouter>
     <Routes>
-      <Route
-        path="/events/:eventId"
-        element={<EventDetailsRoute />}
-      />
-
       <Route
         path="*"
         element={
