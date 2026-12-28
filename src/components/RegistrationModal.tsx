@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   Check,
   CheckCircle2,
-  Copy,
   Loader2,
   Sparkles,
   UserRound,
@@ -124,7 +123,7 @@ export function RegistrationModal({
   useEffect(() => {
     if (open) {
       setIframeLoaded(false);
-      setHelperOpen(false);
+      setHelperOpen(Boolean(profile && window.innerWidth >= 1024));
       setCopiedKey(null);
       completionHandledRef.current = false;
       if (profile) {
@@ -243,171 +242,159 @@ export function RegistrationModal({
             role="dialog"
             aria-modal="true"
             aria-label={`${displayTitle} Registration`}
-            className="fixed inset-0 z-[100] w-screen h-[100dvh] bg-diyDark overflow-hidden"
+            className="fixed inset-0 z-[100] w-full h-[100dvh] bg-diyDark overflow-hidden"
           >
             {/* Floating Back Button (top-left, no navbar bar) */}
             <button
               type="button"
               onClick={onClose}
-              className="fixed top-3.5 left-3.5 sm:top-4 sm:left-4 z-[120] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900/90 backdrop-blur-md border border-white/20 text-xs font-semibold text-[#ffffff] hover:border-accentCyan hover:bg-slate-800 shadow-xl transition-colors cursor-pointer"
+              className="absolute top-3.5 left-3.5 sm:top-5 sm:left-5 z-[130] inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#272c38]/90 backdrop-blur-md border border-white/20 text-xs sm:text-sm font-semibold text-[#ffffff] hover:border-[#19e6ff] hover:bg-[#323949] shadow-xl transition-colors cursor-pointer"
               aria-label="Back to website"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="w-4 h-4 shrink-0" />
               <span>Back</span>
             </button>
 
-            {/* Always-Visible Floating "My Details" Button (top-right corner) */}
+            {/* Always-Visible Bright Cyan "My Details" Button (top-right corner) */}
             <button
               type="button"
               onClick={() => setHelperOpen((prev) => !prev)}
               aria-expanded={helperOpen}
               aria-controls="lumaProfileCopyHelper"
-              className={`fixed top-3.5 right-3.5 sm:top-4 sm:right-4 z-[120] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl backdrop-blur-md border text-xs font-semibold shadow-xl transition-colors cursor-pointer ${
-                helperOpen
-                  ? isLight
-                    ? 'bg-cyan-600 border-cyan-500 text-[#ffffff]'
-                    : 'bg-accentCyan border-cyan-300 text-black'
-                  : isLight
-                    ? 'bg-white/95 border-amber-900/20 text-[#14142b] hover:border-cyan-600'
-                    : 'bg-slate-900/90 border-white/20 text-[#ffffff] hover:border-accentCyan'
-              }`}
+              className="absolute top-3.5 right-3.5 sm:top-5 sm:right-5 z-[130] inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#19e6ff] border border-[#7ef4ff] text-[#051018] hover:bg-[#5ceeff] text-xs sm:text-sm font-bold shadow-lg shadow-cyan-400/30 transition-all cursor-pointer"
             >
               {helperOpen ? (
-                <X className="w-4 h-4 shrink-0" />
+                <X className="w-4 h-4 shrink-0" strokeWidth={2.5} />
               ) : (
-                <UserRound
-                  className={`w-4 h-4 shrink-0 ${isLight ? 'text-cyan-700' : 'text-accentCyan'}`}
-                />
+                <UserRound className="w-4 h-4 shrink-0" strokeWidth={2.5} />
               )}
               <span>My Details</span>
             </button>
 
             {/* Collapsible One-Tap Copy Helper Card */}
             {helperOpen && (
-              <>
-
-                <aside
-                  id="lumaProfileCopyHelper"
-                  aria-label="Copy profile details for Luma form"
-                  className={`fixed z-[120] inset-x-3 bottom-3 sm:inset-x-auto sm:bottom-auto sm:top-16 sm:right-4 sm:w-80 max-h-[60dvh] sm:max-h-[calc(100dvh-5.5rem)] flex flex-col rounded-2xl border shadow-2xl backdrop-blur-xl overflow-hidden ${
-                    isLight
-                      ? 'bg-white/95 border-amber-900/20 text-[#14142b]'
-                      : 'bg-diyCard/95 border-diyBorder text-[#ffffff]'
+              <aside
+                id="lumaProfileCopyHelper"
+                aria-label="Copy profile details for Luma form"
+                className={`absolute z-[130] inset-x-3 bottom-3 sm:inset-x-auto sm:bottom-auto sm:top-[4.75rem] sm:right-5 sm:w-[310px] max-h-[60dvh] sm:max-h-[calc(100dvh-6rem)] flex flex-col rounded-2xl border shadow-2xl backdrop-blur-xl overflow-hidden ${
+                  isLight
+                    ? 'bg-white/95 border-amber-900/20 text-[#14142b]'
+                    : 'bg-[#1a202c]/95 border-white/15 text-[#ffffff]'
+                }`}
+              >
+                <div
+                  className={`px-4 py-3.5 border-b flex items-start justify-between gap-2 shrink-0 ${
+                    isLight ? 'border-amber-900/12' : 'border-white/10'
                   }`}
                 >
-                    <div
-                      className={`px-4 py-3 border-b flex items-center justify-between gap-2 shrink-0 ${
-                        isLight ? 'border-amber-900/12' : 'border-white/10'
+                  <div className="min-w-0">
+                    <p className="text-[15px] font-bold leading-snug tracking-tight">
+                      Copy from Your Profile
+                    </p>
+                    <p
+                      className={`text-[11px] mt-0.5 ${
+                        isLight ? 'text-[#4e536b]' : 'text-slate-400'
                       }`}
                     >
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold truncate">Copy from Your Profile</p>
-                        <p className={`text-[10px] ${isLight ? 'text-[#4e536b]' : 'text-slate-400'}`}>
-                          Tap Copy, then paste into the Luma form.
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setHelperOpen(false)}
-                        aria-label="Minimize My Details"
-                        className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
-                          isLight
-                            ? 'text-[#4e536b] hover:bg-amber-100'
-                            : 'text-slate-400 hover:bg-white/10 hover:text-[#ffffff]'
-                        }`}
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
+                      Tap Copy, then paste into the Luma form.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setHelperOpen(false)}
+                    aria-label="Minimize My Details"
+                    className={`sm:hidden w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+                      isLight
+                        ? 'text-[#4e536b] hover:bg-amber-100'
+                        : 'text-slate-400 hover:bg-white/10 hover:text-[#ffffff]'
+                    }`}
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
 
-                    <div className="p-2.5 overflow-y-auto space-y-2">
-                      {profileFields.length > 0 ? (
-                        profileFields.map((field) => {
-                          const isCopied = copiedKey === field.key;
-                          return (
-                            <div
-                              key={field.key}
-                              className={`rounded-xl px-3 py-2 flex items-center justify-between gap-2.5 border ${
-                                isLight
-                                  ? 'bg-amber-50/80 border-amber-900/12'
-                                  : 'bg-diySlate/90 border-white/10'
+                <div className="p-3 overflow-y-auto space-y-2.5">
+                  {profileFields.length > 0 ? (
+                    profileFields.map((field) => {
+                      const isCopied = copiedKey === field.key;
+                      return (
+                        <div
+                          key={field.key}
+                          className={`rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3 border ${
+                            isLight
+                              ? 'bg-amber-50/80 border-amber-900/12'
+                              : 'bg-[#212735]/90 border-white/10'
+                          }`}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p
+                              className={`text-[10px] font-bold uppercase tracking-wider ${
+                                isLight ? 'text-[#4e536b]' : 'text-slate-400'
                               }`}
                             >
-                              <div className="min-w-0 flex-1">
-                                <p
-                                  className={`text-[10px] font-bold uppercase tracking-wider ${
-                                    isLight ? 'text-[#4e536b]' : 'text-slate-400'
-                                  }`}
-                                >
-                                  {field.label}
-                                </p>
-                                <p
-                                  className={`text-xs font-semibold truncate ${
-                                    isLight ? 'text-[#14142b]' : 'text-[#ffffff]'
-                                  }`}
-                                  title={field.value}
-                                >
-                                  {field.value}
-                                </p>
-                              </div>
+                              {field.label}:
+                            </p>
+                            <p
+                              className={`text-xs sm:text-[13px] font-semibold truncate mt-0.5 ${
+                                isLight ? 'text-[#14142b]' : 'text-[#ffffff]'
+                              }`}
+                              title={field.value}
+                            >
+                              {field.value}
+                            </p>
+                          </div>
 
-                              <button
-                                type="button"
-                                onClick={() => void handleCopyField(field.key, field.value)}
-                                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold shrink-0 transition-colors cursor-pointer ${
-                                  isCopied
-                                    ? 'bg-emerald-500 text-[#052e16]'
-                                    : isLight
-                                      ? 'bg-cyan-600 text-[#ffffff] hover:bg-cyan-700'
-                                      : 'bg-accentCyan/20 border border-accentCyan/40 text-accentCyan hover:bg-accentCyan hover:text-black'
-                                }`}
-                              >
-                                {isCopied ? (
-                                  <>
-                                    <Check className="w-3.5 h-3.5" />
-                                    <span>Copied</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <Copy className="w-3.5 h-3.5" />
-                                    <span>Copy</span>
-                                  </>
-                                )}
-                              </button>
-                            </div>
-                          );
-                        })
-                      ) : (
-                        <div className="p-3 text-center space-y-3">
-                          <p
-                            className={`text-xs leading-relaxed ${
-                              isLight ? 'text-[#4e536b]' : 'text-slate-300'
+                          <button
+                            type="button"
+                            onClick={() => void handleCopyField(field.key, field.value)}
+                            className={`inline-flex items-center justify-center gap-1 min-w-[74px] px-3 py-1.5 rounded-lg text-xs font-bold shrink-0 border transition-colors cursor-pointer ${
+                              isCopied
+                                ? isLight
+                                  ? 'bg-emerald-100 border-emerald-500 text-emerald-800'
+                                  : 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
+                                : isLight
+                                  ? 'bg-cyan-50 border-cyan-600 text-cyan-800 hover:bg-cyan-600 hover:text-[#ffffff]'
+                                  : 'bg-transparent border-[#19e6ff] text-[#19e6ff] hover:bg-[#19e6ff] hover:text-[#051018]'
                             }`}
                           >
-                            Sign in or create a student account to view and copy your saved profile details here in one tap.
-                          </p>
-                          {onOpenLogin && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setHelperOpen(false);
-                                onClose();
-                                onOpenLogin();
-                              }}
-                              className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                                isLight
-                                  ? 'bg-cyan-600 text-[#ffffff] hover:bg-cyan-700'
-                                  : 'bg-accentCyan text-black hover:bg-cyan-300'
-                              }`}
-                            >
-                              Sign In / Create Account
-                            </button>
-                          )}
+                            {isCopied ? (
+                              <>
+                                <Check className="w-3.5 h-3.5 shrink-0" />
+                                <span>Copied</span>
+                              </>
+                            ) : (
+                              <span>Copy</span>
+                            )}
+                          </button>
                         </div>
+                      );
+                    })
+                  ) : (
+                    <div className="p-3 text-center space-y-3">
+                      <p
+                        className={`text-xs leading-relaxed ${
+                          isLight ? 'text-[#4e536b]' : 'text-slate-300'
+                        }`}
+                      >
+                        Sign in or create a student account to view and copy your saved profile details here in one tap.
+                      </p>
+                      {onOpenLogin && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setHelperOpen(false);
+                            onClose();
+                            onOpenLogin();
+                          }}
+                          className="w-full py-2.5 px-4 rounded-xl bg-[#19e6ff] text-[#051018] hover:bg-[#5ceeff] text-xs font-bold transition-colors cursor-pointer"
+                        >
+                          Sign In / Create Account
+                        </button>
                       )}
                     </div>
-                  </aside>
-              </>
+                  )}
+                </div>
+              </aside>
             )}
 
             {/* Edge-to-Edge Embedded Luma Form */}
