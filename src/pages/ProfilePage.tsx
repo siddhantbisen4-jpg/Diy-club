@@ -30,6 +30,9 @@ import {
   type StudentDomain,
 } from '../types/student';
 
+
+import AvatarViewer from '../components/avatar/AvatarViewer';
+import AvatarDressingRoom from '../components/avatar/AvatarDressingRoom';
 interface ProfilePageProps {
   isLight: boolean;
   onToggleTheme: () => void;
@@ -43,7 +46,14 @@ export function ProfilePage({ isLight, onToggleTheme }: ProfilePageProps) {
   const isNewAccount = Boolean(
     (location.state as { isNewAccount?: boolean } | null)?.isNewAccount,
   );
+const [avatarGender, setAvatarGender] = useState<'male' | 'female'>('male');
+const [isAvatarStudioOpen, setIsAvatarStudioOpen] = useState(false);
 
+useEffect(() => {
+  if (profile) {
+    setAvatarGender(profile.gender);
+  }
+}, [profile]);
   const [showWelcome, setShowWelcome] = useState(isNewAccount);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -405,7 +415,74 @@ export function ProfilePage({ isLight, onToggleTheme }: ProfilePageProps) {
               />
             </div>
           </div>
-        </section>
+               </section>
+
+        {/* Student Avatar Preview */}
+        {/* Student Avatar Preview */}
+
+<section className={`rounded-3xl p-5 sm:p-8 ${cardCls}`}>
+  {isAvatarStudioOpen ? (
+    <>
+      <div className="mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className={`font-display text-xl font-bold ${headingCls}`}>
+            My Avatar Dressing Room
+          </h2>
+
+          <p className={`text-xs mt-1 ${mutedCls}`}>
+            Welcome to your personal 3D customization studio.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setIsAvatarStudioOpen(false)}
+          className={`px-5 py-3 rounded-xl text-sm font-bold ${primaryBtnCls}`}
+        >
+          Back to Profile
+        </button>
+      </div>
+
+      <AvatarDressingRoom gender={profile.gender} />
+    </>
+  ) : (
+    <>
+      <div className="mb-5">
+        <h2 className={`font-display text-xl font-bold ${headingCls}`}>
+          My 3D Avatar
+        </h2>
+
+        <p className={`text-xs mt-1 ${mutedCls}`}>
+          Your personalized DIY Club character.
+        </p>
+      </div>
+
+      <div className={`rounded-2xl overflow-hidden ${tileCls}`}>
+        <AvatarViewer gender={profile.gender} />
+      </div>
+
+      <div className="mt-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div>
+          <p className={`text-sm font-semibold ${headingCls}`}>
+            {profile.gender === 'male' ? 'Male Character' : 'Female Character'}
+          </p>
+
+          <p className={`text-xs mt-1 ${mutedCls}`}>
+            Selected during student registration.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setIsAvatarStudioOpen(true)}
+          className={`px-6 py-3 rounded-xl text-sm font-bold ${primaryBtnCls}`}
+        >
+          Customize My Avatar
+        </button>
+      </div>
+    </>
+  )}
+</section>
 
         {/* Feedback Messages */}
         {statusMessage && (

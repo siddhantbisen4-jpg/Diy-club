@@ -1,12 +1,12 @@
 import type { User } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from '../supabase';
 import type {
+  AvatarGender,
   StudentDomain,
   StudentProfile,
   StudentProfileUpdateInput,
   StudentSignupInput,
 } from '../../types/student';
-
 // Keep session token strictly in memory (cookies handle persistence across page reloads).
 let inMemoryStudentToken: string | null = null;
 
@@ -21,6 +21,10 @@ function buildAuthHeaders(): Record<string, string> {
 function normalizeDomain(value: unknown): StudentDomain {
   if (value === 'creative' || value === 'eco' || value === 'events') return value;
   return 'tech';
+}
+
+function normalizeAvatarGender(value: unknown): AvatarGender {
+  return value === 'female' ? 'female' : 'male';
 }
 
 function resolveDisplayName(user: User): string {
@@ -150,6 +154,7 @@ export function mapSupabaseUserToProfile(user: User): StudentProfile {
     branch: typeof meta.branch === 'string' ? meta.branch : '',
     academicYear: typeof meta.academic_year === 'string' ? meta.academic_year : '',
     domain: normalizeDomain(meta.domain),
+    gender: normalizeAvatarGender(meta.gender),
     bio: typeof meta.bio === 'string' ? meta.bio : '',
     createdAt: user.created_at || new Date().toISOString(),
     updatedAt: user.updated_at || user.created_at || new Date().toISOString(),
@@ -179,6 +184,7 @@ export async function signUpStudent(data: StudentSignupInput): Promise<StudentAu
           branch: data.branch,
           academic_year: data.academicYear,
           domain: normalizeDomain(data.domain),
+           gender: data.gender,
           bio: '',
         },
       },

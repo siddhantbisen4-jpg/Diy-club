@@ -590,6 +590,7 @@ const navigateView = useCallback((id: string) => {
         path="/profile"
         element={<ProfilePage isLight={isLight} onToggleTheme={toggleTheme} />}
       />
+     
       <Route
         path="/events/:eventId"
         element={<EventDetailsRoute />}

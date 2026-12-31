@@ -156,6 +156,26 @@ export function Navbar({
 
               {/* Inline Theme & Menu controls below xl (1280px) so nothing overlaps on mobile/tablet */}
               <div className="flex xl:hidden items-center gap-1.5">
+                {/* Mobile Profile Button */}
+{/* Mobile Profile Button with Name */}
+{!loading && isSignedIn && (
+  <button
+    type="button"
+    onClick={() => onNavigateView('profile')}
+    aria-label={`Open profile for ${displayName}`}
+    title="My Profile"
+    className={`flex items-center gap-1.5 px-2.5 h-9 rounded-full border transition-all cursor-pointer shrink-0 max-w-[120px] ${
+      isLight
+        ? 'bg-white/90 border-amber-900/15 text-slate-900 hover:border-amber-500'
+        : 'bg-white/10 border-white/15 text-white hover:border-accentCyan'
+    }`}
+  >
+    <User className="w-4 h-4 shrink-0" strokeWidth={2.5} />
+    <span className="text-xs font-semibold truncate">
+      {displayName}
+    </span>
+  </button>
+)}
                 <button
                   type="button"
                   role="switch"
@@ -191,43 +211,7 @@ export function Navbar({
           </div>
 
           {/* Mobile-only second row when signed in: Profile (icon + name below) separated cleanly from Logout */}
-          {!loading && isSignedIn && (
-            <div
-              className={`sm:hidden mt-2 pt-2 border-t flex items-center justify-between gap-3 ${
-                isLight ? 'border-amber-900/15' : 'border-white/10'
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => onNavigateView('profile')}
-                aria-label={`Open profile for ${displayName}`}
-                className={`group flex flex-col items-center justify-center gap-0.5 px-2 py-0.5 rounded-xl transition-all cursor-pointer min-w-0 max-w-[65%] ${
-                  isLight
-                    ? 'text-slate-900 active:bg-slate-900/10'
-                    : 'text-white active:bg-white/10'
-                }`}
-              >
-                <span
-                  className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 shadow-md ${
-                    isLight ? 'bg-cyan-600 text-[#ffffff]' : 'bg-accentCyan text-black'
-                  }`}
-                >
-                  <User className="w-4 h-4" strokeWidth={2.5} />
-                </span>
-                <span className="text-[11px] font-semibold leading-tight max-w-full truncate">
-                  {displayName}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="px-4 py-2 text-xs font-bold rounded-full bg-red-500 text-[#ffffff] hover:bg-red-600 transition-all shadow-md shrink-0 cursor-pointer"
-              >
-                Logout
-              </button>
-            </div>
-          )}
+          
 
           {logoutError && (
             <div className="absolute right-4 top-full mt-2 px-3 py-1.5 rounded-lg bg-rose-500/90 text-white text-[11px] font-semibold shadow-lg">

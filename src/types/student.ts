@@ -1,5 +1,5 @@
 export type StudentDomain = 'tech' | 'creative' | 'eco' | 'events';
-
+export type AvatarGender = 'male' | 'female';
 export interface StudentProfile {
   id: string;
   memberId: string;
@@ -10,6 +10,7 @@ export interface StudentProfile {
   branch: string;
   academicYear: string;
   domain: StudentDomain;
+  gender: AvatarGender;
   bio: string;
   createdAt: string;
   updatedAt: string;
@@ -24,6 +25,7 @@ export interface StudentSignupInput {
   branch: string;
   academicYear: string;
   domain?: string;
+  gender: AvatarGender;
 }
 
 export interface StudentProfileUpdateInput {

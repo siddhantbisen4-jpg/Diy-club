@@ -28,6 +28,7 @@ export function AuthPage({ onBack }: AuthPageProps) {
   const [branch, setBranch] = useState('');
   const [academicYear, setAcademicYear] = useState('');
   const [domain, setDomain] = useState('tech');
+  const [gender, setGender] = useState<'male' | 'female'>('male');
   const [message, setMessage] = useState('');
   const [isError, setIsError] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -44,15 +45,16 @@ export function AuthPage({ onBack }: AuthPageProps) {
     try {
       if (isSignup) {
         const result = await signUpStudent({
-          fullName,
-          email,
-          password,
-          phone,
-          college,
-          branch,
-          academicYear,
-          domain,
-        });
+  fullName,
+  email,
+  password,
+  phone,
+  college,
+  branch,
+  academicYear,
+  domain,
+  gender,
+});
 
         if (result.requiresEmailVerification) {
           setMessage('Account created! Please verify your email before logging in.');
@@ -236,6 +238,43 @@ export function AuthPage({ onBack }: AuthPageProps) {
                   <option value="eco">Eco-Sustainability</option>
                   <option value="events">Events</option>
                 </select>
+                <div className="space-y-2">
+  <label className="block text-sm font-semibold text-white">
+    Choose Your Character
+  </label>
+
+  <div className="grid grid-cols-2 gap-3">
+    <button
+      type="button"
+      onClick={() => setGender('male')}
+      className={`rounded-xl border p-4 text-sm font-semibold transition-all ${
+        gender === 'male'
+          ? 'border-accentCyan bg-accentCyan/10 text-accentCyan'
+          : 'border-diyBorder bg-diySlate text-slate-300'
+      }`}
+    >
+      Male Character
+      {gender === 'male' && (
+        <span className="block text-xs mt-1">Selected</span>
+      )}
+    </button>
+
+    <button
+      type="button"
+      onClick={() => setGender('female')}
+      className={`rounded-xl border p-4 text-sm font-semibold transition-all ${
+        gender === 'female'
+          ? 'border-accentCyan bg-accentCyan/10 text-accentCyan'
+          : 'border-diyBorder bg-diySlate text-slate-300'
+      }`}
+    >
+      Female Character
+      {gender === 'female' && (
+        <span className="block text-xs mt-1">Selected</span>
+      )}
+    </button>
+  </div>
+</div>
               </>
             )}
 
